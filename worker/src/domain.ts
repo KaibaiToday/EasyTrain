@@ -12,9 +12,6 @@ export type Question = {
   answer: string[];
 };
 
-export const TYPES = ['单选题', '多选题', '填空题', '判断题'] as const;
-export const LETTERS = 'ABCDEFGH';
-
 export function unpack(row: Record<string, unknown>): Question {
   let data: { options?: unknown; answer?: unknown } = {};
   try {
@@ -199,26 +196,4 @@ export function buildFilters(values: FilterValues, scope: string, owner: number)
     params.push(owner);
   }
   return { where: clauses.length ? ' WHERE ' + clauses.join(' AND ') : '', params };
-}
-
-export function answerText(value: string | null | undefined, labels: Record<string, string>): string {
-  if (!value) return '未作答';
-  const parts = String(value).split(',').filter(Boolean);
-  if (!parts.length) return '未作答';
-  const rendered = parts.map((part) => labels[part] ?? part);
-  if (rendered.length > 1 && rendered.every((item) => item.length === 1 && item >= 'A' && item <= 'E')) {
-    return rendered.sort().join('');
-  }
-  return rendered.join('');
-}
-
-export function durationText(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds || 0));
-  if (total < 60) return total + ' 秒';
-  const minutes = Math.floor(total / 60);
-  const rest = total % 60;
-  if (minutes < 60) return rest ? minutes + ' 分 ' + rest + ' 秒' : minutes + ' 分';
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return mins ? hours + ' 小时 ' + mins + ' 分' : hours + ' 小时';
 }

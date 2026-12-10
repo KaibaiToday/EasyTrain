@@ -149,7 +149,7 @@ admin.get('/questions/:id', async (c) => {
 });
 
 /** 删除题目时一并清掉所有引用，避免历史/复习/收藏里留下孤儿行。 */
-const QUESTION_LINKS = ['history', 'favorites', 'review_schedule', 'option_orders', 'question_feedback'];
+const QUESTION_LINKS = ['history', 'favorites', 'review_schedule', 'question_feedback'];
 
 async function purgeQuestions(c: Parameters<typeof requireUser>[0], ids: number[]): Promise<number> {
   let deleted = 0;

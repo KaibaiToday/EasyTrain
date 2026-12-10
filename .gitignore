@@ -14,6 +14,7 @@ coverage/
 .wrangler/
 .dev.vars
 worker/wrangler.jsonc
+worker.wranglerdev-temp/
 
 # 环境与密钥
 .env

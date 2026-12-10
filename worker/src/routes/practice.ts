@@ -347,7 +347,6 @@ practice.post('/answer', async (c) => {
       'INSERT INTO history (user_id, question_id, user_answer, correct, session_id, elapsed, client_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
     ).bind(user.uid, qid, userAnswer, correct, session, elapsed, clientId),
     c.env.DB.prepare('UPDATE practice_sessions SET last_at = ? WHERE id = ?').bind(now, session),
-    c.env.DB.prepare('DELETE FROM option_orders WHERE user_id = ? AND question_id = ?').bind(user.uid, qid),
     c.env.DB.prepare(
       'INSERT INTO review_schedule (user_id, question_id, due_date, interval_days, ease, reps, lapses, last_result) ' +
         'VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, question_id) DO UPDATE SET ' +

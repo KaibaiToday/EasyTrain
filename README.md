@@ -2,68 +2,139 @@
 
 一个自托管的题库与刷题工具：**整理题库 → 按模块练习 → 组卷考试 → 回顾错题与进度**。
 Svelte 5 前端 + Hono / Cloudflare Workers 后端 + D1 数据库，单 Worker 同源部署；
-同一套页面再套一层 Capacitor 壳，就是能从 APK 内离线打开首屏、支持自动更新的 Android 应用。
+同一套页面套一层 Capacitor 壳，就是首屏离线可开、支持自动更新的 Android 应用。
 
-- 设计规范：[视觉设计规范](docs/visual-design-spec.html) · [移动端视觉规范](docs/mobile-design-spec.html) · [题面富文本](docs/rich-text-visual-spec.html)
-- 许可证：[MIT](LICENSE) ｜ 第三方组件与衍生来源：[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+许可证：[MIT](LICENSE) ｜ 第三方组件与衍生来源：[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 
-## 功能
+## 功能特性
 
 | 模块 | 说明 |
 | --- | --- |
-| 题库 | 题目列表 / 详情 / 收藏 / 标签，**按模块授权**，默认最小可见 |
-| 练习 | 随机 / 顺序 / 错题 / 收藏 / 到期复习五种模式，可按模块多选；单题焦点、逐项解析、下一题预取 |
-| 考试 | 组卷（按模块与题量）、倒计时、答题卡、交卷判分、答卷回顾 |
-| 错题与记录 | 错题本、练习归档、归档详情与答题足迹 |
-| 导入导出 | JSON 题库导入（校验预览 → 确认写入，支持按题号覆盖），整库导出 |
-| 统计 | 概览聚合：正确率、连续天数、模块掌握度 |
-| 权限 | 学员 / 监督者 / 管理员；模块范围（`user_scopes`）、监督申请与反馈处理 |
+| 题库管理 | 四种题型（单选 / 多选 / 判断 / 填空）；手工出题与编辑；JSON / CSV 导入（校验预览 → 确认写入，支持新增 / 跳过重复 / 按题号覆盖）；整库导出（模板 / raw / CSV）；题目反馈 |
+| 检索与筛选 | 按**题干、答案、题号**搜索（填空匹配答案文本，选择题匹配正确选项内容）；题型 / 模块 / 难度筛选 |
+| 练习 | 随机 / 顺序 / 错题 / 收藏 / 到期复习五种模式，可按模块多选；单题焦点、逐项解析、下一题预取、作答草稿 |
+| 考试 | 自定题量 / 模块 / 题型组卷；限时模式与倒计时；答题卡；交卷判分与答卷回顾；四种题型均可作答 |
+| 复习调度 | SM-2 式间隔重复：答对拉长间隔、答错重置并下调 ease，到期自动进入「今日复习」 |
+| 记录与统计 | 练习归档、归档详情与答题足迹；正确率、连续天数、模块掌握度 |
+| 权限与访问 | 模块级授权（`user_scopes`，默认最小可见）；**题库邀请码**（限定模块 / 兑换次数 / 有效期，含兑换记录）；同伴监督（双向同意建立与解除）；管理员后台 |
+| 题面富文本 | 图片 `[!image:…]` 与公式 `$…$` / `$$…$$`（Temml → MathML，按需懒加载）；看图器；出题预览 |
+| 图片存储 | 可选 Cloudflare R2 绑定：编辑页上传、JSON `resources` 内嵌 base64 自动导入，本站固定链接读取 |
+| Android | Capacitor 7 壳：APK 内本地静态首屏 + 远程 API；启动自检更新（MD5 校验后拉起安装器） |
 
-## 技术栈
-
-| 层 | 选型 |
-| --- | --- |
-| 前端 | Svelte 5（runes）+ Vite 7，手写 CSS 令牌体系，无 UI 框架 |
-| 后端 | Hono 4 on Cloudflare Workers，Zod 校验，签名 Cookie 会话 |
-| 数据 | Cloudflare D1（SQLite），迁移文件在 `worker/migrations/` |
-| 图片 | 可选 Cloudflare R2 绑定；管理员上传、本站固定链接读取 |
-| 契约 | `shared/` 用 Zod 定义请求/响应，前后端引用同一份类型 |
-| 原生壳 | Capacitor 7（Android），返回键 → WebView 历史栈，启动自检更新 |
-
-## 目录
+## 架构
 
 ```text
-shared/   Zod 契约与共享类型（前后端同源）
-worker/   Hono API + D1 + 会话；wrangler 配置与迁移
+shared/   共享契约与纯逻辑：Zod 类型、题库文件解析、富文本解析（前后端同源）
+worker/   Hono API + D1 + R2 + 会话；wrangler 配置模板与 SQL 迁移
 web/      Svelte 5 SPA；styles/ 五层样式（tokens → base → app → motion → mobile）
 mobile/   Capacitor Android 壳 + 发版脚本（详见 mobile/README.md）
-bench/    判题微基准与产物体积预算
-docs/     设计规范、迁移方案与审查记录
+bench/    判题微基准、产物体积预算、题面渲染守卫
+docs/     使用指南、设计规范与项目历史文档
 ```
 
-## 快速开始
+请求路径（单 Worker 同源部署）：
 
-前置：Node.js ≥ 20、npm 10+。
+```text
+浏览器 / Android WebView
+   │  同源 HTTPS（Cookie 会话）
+   ▼
+Cloudflare Worker
+   ├─ /api/*  → Hono 路由（鉴权 → 模块范围过滤 → 业务）
+   │             ├─ D1（SQLite）：题库 / 记录 / 权限 / 邀请码
+   │             └─ R2（可选）：题目图片上传与读取
+   └─ 其余    → 静态资源（web/dist）+ SPA fallback
+```
+
+关键机制：
+
+- **会话**：HMAC-SHA256 签名 Cookie（`et_session`）+ `session_version` 列实现删号 / 改密 / 改角色后的即时撤销；密码为 werkzeug 兼容的 PBKDF2-SHA256。
+- **权限**：题库列表、详情、练习、组卷、统计统一走 [worker/src/scope.ts](worker/src/scope.ts) 的模块过滤（进程内缓存 30 s）。新用户无授权行 = 看不到任何题目；`*` = 全部模块；管理员不受限。
+- **邀请码**：管理员签发限定模块的邀请码（可设兑换上限与有效期），用户在 `/redeem` 兑换后写入 `user_scopes`；码本身以 HMAC 哈希存储，可用 `INVITE_CODE_SECRET` 独立配置长期密钥。
+- **判题与复习**：[worker/src/domain.ts](worker/src/domain.ts) 纯函数（判题、间隔重复、过滤构造），不依赖运行时，便于单测与微基准。
+- **富文本**：`shared/src/rich.ts` 解析题面 → `RichText.svelte` 渲染；公式引擎 Temml 固定为独立 `math-*.js` chunk，只有题面出现 `$` 才下载。
+- **移动端**：页面打包进 APK（`https://localhost`），数据请求走线上 Worker（CORS 放行壳 origin，Cookie `SameSite=None; Secure`）；更新协议见 [mobile/README.md](mobile/README.md)。
+
+## 快速开始（从裸仓库到部署）
+
+前置：Node.js ≥ 20（CI 用 22）、npm 10+；Cloudflare 账号（部署需要）。Android 另需 JDK 21 与 Android SDK，见 [mobile/README.md](mobile/README.md)。
+
+### 1. 克隆与安装
 
 ```bash
-npm install               # Windows 上若 esbuild postinstall 报 EPERM/EBUSY，改用 npm install --ignore-scripts
-npm run config:init -w worker   # 从模板生成 worker/wrangler.jsonc（不入库），填 Worker 名与 D1 库名 / ID
-# 仍缺一项：在 worker/ 下新建 .dev.vars，写入 SECRET_KEY=<随机字符串>（会话签名用）
-npm run dev               # 构建 SPA → wrangler dev（http://127.0.0.1:8787）
+git clone <你的仓库地址> easytrain && cd easytrain
+npm install        # Windows 上若 esbuild postinstall 报 EPERM/EBUSY，改用 npm install --ignore-scripts
 ```
 
-首次运行需要建表与灌数据（本地 D1）：
+### 2. 编写配置
+
+```bash
+npm run config:init -w worker    # 从模板生成 worker/wrangler.jsonc（不入库）
+npx wrangler d1 create <你的库名>  # 在 worker/ 下执行，得到 database_id
+```
+
+- 填写 `worker/wrangler.jsonc`：Worker 名、D1 库名与 ID；可选 R2 绑定（见 [R2 题目图片存储](docs/r2-storage.md)）。
+- 新建 `worker/.dev.vars`（不入库）：
+
+  ```ini
+  SECRET_KEY=<随机字符串>          # 必填，会话签名
+  INVITE_CODE_SECRET=<随机字符串>  # 可选，邀请码长期密钥；缺省回落 SECRET_KEY
+  ```
+
+### 3. 初始化本地数据库
 
 ```bash
 cd worker
-npx wrangler d1 execute <你的 database_name> --local --file=db/schema.sql
-npx wrangler d1 execute <你的 database_name> --local --file=db/seed.sql   # 300 道示例题 + 演示账号
+npx wrangler d1 migrations apply <你的库名> --local   # 按序执行 0001–0005
+# 可选：300 道示例题 + 演示账号（admin / learner，密码均 practice123，仅限本地）
+npx wrangler d1 execute <你的库名> --local --file=db/seed.sql
 ```
 
-演示账号：`admin` / `learner`，密码均为 `practice123`
-（仅用于本地与演示环境，上线前请改掉）。
+本地重建也可以直接用 `db/schema.sql`（含全部表与索引的快照，不需要逐条跑迁移）。
 
-只调前端时可以 `npm run dev -w web`（Vite 5173，`/api` 代理到 8787）。
+### 4. 运行
+
+```bash
+npm run dev          # 构建 SPA → wrangler dev（http://127.0.0.1:8787）
+npm run dev -w web   # 只调前端：Vite 5173，/api 代理到 8787
+```
+
+### 5. 测试
+
+```bash
+npm test             # Vitest + workerd + 真实 D1（本地）：单测 + API 集成
+npm run typecheck    # tsc --noEmit（worker）+ svelte-check（web）
+npm run check        # 全量门禁：题面守卫 + 类型 + 测试 + 判题基准 + 体积预算（CI 跑的就是它）
+```
+
+> 已知环境问题：个别 Windows 机器上 Miniflare 无法创建缓存目录（`CreateDirectory 拒绝访问`），
+> 测试会在启动阶段失败。这是 workerd 的环境权限问题，不是代码问题；可换用权限正常的目录或机器运行。
+
+### 6. 部署（Web + API）
+
+```bash
+npx wrangler login                          # 或配置 CLOUDFLARE_API_TOKEN
+cd worker
+npx wrangler secret put SECRET_KEY          # 生产密钥；用邀请码功能建议再 put INVITE_CODE_SECRET
+npx wrangler d1 migrations apply <你的库名> --remote   # 存量库升级必跑
+cd ..
+npm run deploy -w worker                    # 先校验占位符已填，再构建上传 + wrangler deploy
+```
+
+自定义域在 Cloudflare 控制台绑定（Workers → 目标 Worker → Settings → Domains & Routes）。
+`assets.run_worker_first` 只让 `/api/*` 进 Worker，其余交给静态资源 + SPA fallback。
+
+**R2 图片（可选）**：在 `wrangler.jsonc` 配置 `MEDIA_BUCKET` 绑定即可在编辑页上传图片，或在 JSON `resources` 中内嵌 base64 自动导入；直接绑定已有桶，无需 S3 密钥或公开桶。详见 [R2 题目图片存储](docs/r2-storage.md)。
+
+### 7. Android（可选）
+
+```powershell
+cd mobile
+npm install
+.\scripts\release-apk.ps1 -Bump patch -Notes "本次更新说明"
+```
+
+一条命令完成：升版本 → 同步 Web 产物 → 签名打包 → MD5 清单 → 随站点部署 → 回读核对。
+签名库准备、工具链与更新协议见 [mobile/README.md](mobile/README.md)。
 
 ## 常用脚本
 
@@ -71,137 +142,86 @@ npx wrangler d1 execute <你的 database_name> --local --file=db/seed.sql   # 30
 | --- | --- |
 | `npm run dev` | 构建前端 + 启动 Worker 本地服务 |
 | `npm run build` | 构建 SPA 到 `web/dist` |
-| `npm test` | Worker 单测 + 集成测试（Vitest + workerd + 真实 D1，89 条） |
-| `npm run typecheck` | `tsc --noEmit`（worker）+ `svelte-check`（web） |
+| `npm test` | Worker 单测 + 集成测试（workerd + 真实 D1） |
+| `npm run typecheck` | worker `tsc` + web `svelte-check` |
 | `npm run bench` | 判题热路径微基准 |
 | `npm run size` | 产物体积与预算比对 |
-| `npm run rich` | 扫 `web/src` 里题面字段的裸插值（漏改 `<RichText>` / `plainRich()` 会失败） |
-| `npm run check` | 以上五项全跑，CI 跑的就是它 |
-
-## 部署
-
-**Web + API**（静态资源与 `/api/*` 同一个 Worker）：
-
-```bash
-npm run build -w web
-npm run deploy -w worker             # 先校验 wrangler.jsonc 占位符已填，再 wrangler deploy
-# 首次部署前：cd worker && npx wrangler secret put SECRET_KEY
-```
-
-`worker/wrangler.jsonc` 配了自定义域、D1 绑定与 `APP_VERSION`；
-`assets.run_worker_first` 只让 `/api/*` 进 Worker，其余交给静态资源 + SPA fallback。
-
-**R2 图片（可选）**：在 `worker/wrangler.jsonc` 配置 `MEDIA_BUCKET` R2 绑定，即可在题目编辑页上传图片，或在 JSON 的 `resources` 中内嵌 base64 图片并通过 `[!image:resource:资源名]` 自动导入。直接绑定已有桶，无需 R2/S3 密钥或公开桶。图片链接可公开访问；详细配置、大小限制与清理说明见 [R2 题目图片存储](docs/r2-storage.md)。
-
-**存量数据库升级**（老库必须先跑，否则「按模块授权」与「会话撤销」不生效）：
-
-```bash
-cd worker
-npx wrangler d1 migrations apply <你的 database_name> --remote
-```
-
-迁移顺序固定为 `0001_init` → `0002_user_scopes`（范围表）→ `0003_session_version`（会话版本列）。
-都靠 wrangler 的 `d1_migrations` 表记录执行状态，**不要手工重复跑**：`0003` 是 `ALTER TABLE ... ADD COLUMN`，
-再执行一次会因为列已存在而报错（此时说明它早就跑过了，忽略即可）。
-本地想重建则直接用 `db/schema.sql`（已包含全部列与 10 个索引，不需要逐条跑迁移）。
-
-**Android**（签名 APK + 自动更新）：
-
-```powershell
-cd mobile
-.\scripts\release-apk.ps1 -Bump minor -Notes "本次更新说明"
-```
-
-一条命令完成：升版本（`mobile/version.properties` 是唯一版本源）→ 构建 → 签名打包 →
-计算 MD5 → 生成 `/download/app-latest.json` 与安装包 → 随静态资源上传 → 回读线上清单核对。
-App 启动时比对清单里的 `versionCode`，下载并**校验 MD5** 后交给系统安装器。
-工具链要求、签名与更新协议见 [mobile/README.md](mobile/README.md)。
-
-## 质量门槛
-
-`npm run check` 必须全绿（CI 配置：`.github/workflows/ci.yml`）。体积与性能预算定义在
-`bench/size.ts` / `bench/grade.ts`，任何一项超预算都会让检查失败——
-改样式或加依赖时先跑一遍，别让预算变成摆设。
-
-## 权限模型（一句话版）
-
-新用户 `user_scopes` 里没有行 = **看不到任何题目**；有行 = 只能看这些模块；
-行里出现 `*` = 全部模块（含以后新增）；管理员不受限。
-题库列表、详情、刷题、组卷、统计都走 `worker/src/scope.ts` 同一套过滤（isolate 内缓存 30 s）。
-
-练习者可以用监督码发起监督请求，双方同意后建立一条有方向的监督关系。被监督人可以申请解除，
-监督人同意后才解除。监督人也可以直接解除自己负责的关系。管理员退出监督审批流程。
-部署前应用 [监督关系迁移](worker/migrations/0004_peer_supervision.sql)。迁移会保留已生效的关系，
-关闭旧待办，并将原监督员账号转为练习者。
-
-> 例外：`user_scopes` 查询抛错时 `scope.ts` 会**兜底放行**（按「不受限」处理），避免迁移未跑时整站 500。
-> 这是 CODE_REVIEW #2「失败开放」的已知取舍，不是笔误；要改成失败关闭，改 `scope.ts` 的 `catch` 分支。
+| `npm run rich` | 扫 `web/src` 题面字段裸插值（漏改 `<RichText>` / `plainRich()` 会失败） |
+| `npm run check` | 以上门禁全跑，CI 配置见 [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 
 ## 已知限制（有意保留，不是待修 bug）
 
 | 限制 | 说明 |
 | --- | --- |
-| 无离线队列 | 草稿存在 `sessionStorage` / `localStorage`，刷新不丢；断网提交会失败，不会自动补交 |
-| 无 e2e | 质量门禁是 `npm run check`（typecheck + 单测/集成 + 基准 + 体积 + 题面渲染守卫），界面靠人工截图复核 |
-| 考试页填空题不可作答 | 只支持单选/多选；填空题在练习页可作答 |
-| 未交卷可取答案 | `GET /api/exam/:id` 未按 `completed` 裁剪答案字段，前端只是不展示 |
-| 管理员角色由部署方维护 | 用户管理接口只能创建练习者账号，管理员角色由部署方在 D1 维护 |
+| 无离线队列 | 草稿存 `sessionStorage` / `localStorage`，刷新不丢；断网提交失败不会自动补交 |
+| 无 e2e | 门禁是 `npm run check`，界面靠人工截图复核 |
+| 管理员角色由部署方维护 | 用户管理接口不开放管理员创建，角色在 D1 维护 |
+| 权限缓存 30 s | `scope.ts` 进程内缓存；多实例部署时失效语义需自行处理 |
+| 权限查询失败开放 | `user_scopes` 查询抛错时兜底放行，避免迁移未跑整站 500（CODE_REVIEW #2 的已知取舍） |
 
-逐条依据、影响与「暂不解决」的理由见 [CODE_REVIEW.md](CODE_REVIEW.md)。
+逐条依据与理由见 [CODE_REVIEW.md](CODE_REVIEW.md)。
 
 ## 部署方私有配置
 
-Worker 名、D1 库名与 ID、自定义域都是部署方自己的资源，仓库里只放模板：
+Worker 名、D1 库名与 ID、自定义域都是部署方自己的资源，仓库只放模板：
 
 | 文件 | 是否入库 | 说明 |
 | --- | --- | --- |
-| `worker/wrangler.example.jsonc` | 是 | 模板，占位符写成 `<your-worker-name>` 这样 |
-| `worker/wrangler.jsonc` | 否 | 本地实际配置，`npm run config:init -w worker` 从模板生成后手填 |
-| `worker/wrangler.test.jsonc` | 是 | 单测专用假配置（假库名 + 全零 UUID），`npm test` 不依赖任何真实资源 |
+| `worker/wrangler.example.jsonc` | 是 | 模板，占位符形如 `<your-worker-name>` |
+| `worker/wrangler.jsonc` | 否 | 本地实际配置，`config:init` 生成后手填 |
+| `worker/wrangler.test.jsonc` | 是 | 单测专用假配置（假库名 + 全零 UUID） |
+| `worker/.dev.vars` | 否 | 本地密钥（`SECRET_KEY` 等） |
+| `mobile/keystore/` | 否 | Android 签名库与口令 |
 
-自定义域在 Cloudflare 控制台绑定（Workers → 目标 Worker → Settings → Domains & Routes），
-`wrangler deploy` 前会先跑 `ensure-config.mjs --strict`，占位符没填就直接失败，避免误部署。
+`wrangler deploy` 前会先跑 `ensure-config.mjs --strict`，占位符没填直接失败，避免误部署。
 
-## 历史遗留
-- **会话 Cookie**：`em_session` → `et_session`，升级后所有已登录用户需要重新登录一次。
+## 文档导航
 
-## 文档
+**使用与规范（现行）**
 
-- [GOAL.md](GOAL.md) — 项目目标与范围（**立项意图**，含「现状」注记，不是实现进度）
-- [PLAN.md](PLAN.md) — 实施计划、**当前状态与已知偏差**、变更记录
-- [CODE_REVIEW.md](CODE_REVIEW.md) — 安全与体验审查，逐项标注「已修复 / 暂不解决」及理由
-- [docs/visual-design-spec.html](docs/visual-design-spec.html) — 视觉设计规范（桌面）
-- [docs/mobile-design-spec.html](docs/mobile-design-spec.html) — 移动端视觉规范（≤767px）
-- [docs/design-tokens.css](docs/design-tokens.css) — 设计稿令牌参考值；**落地以 `web/src/styles/tokens.css` 为准**
-- [docs/migration-svelte-hono.md](docs/migration-svelte-hono.md) — 从 Flask 版迁移到 Svelte + Hono 的设计稿
-- [docs/question-authoring-guide.md](docs/question-authoring-guide.md) — JSON 出题、resources 图片打包、识图题审核与重试规范
-- [docs/r2-storage.md](docs/r2-storage.md) — R2 绑定、上传与资源导入格式
-- [docs/r2-online-verification-2026-11-28.md](docs/r2-online-verification-2026-11-28.md) — 20 道药材辨认题的线上验收记录
-- [docs/image-embed-options.md](docs/image-embed-options.md) — 题面嵌图的五个可选方案（**方案 A 已实施**）
-- [docs/math-render-options.md](docs/math-render-options.md) — 题面公式渲染的轻量方案（**已选方案 B：Temml → MathML**）
-- [docs/math-authoring-guide.md](docs/math-authoring-guide.md) — 公式撰写规范：`$…$` 写法、转义陷阱、导入格式、审稿清单
-- [docs/rich-text-visual-spec.html](docs/rich-text-visual-spec.html) — 题面富文本视觉规范：缩略图尺寸阶梯、公式两档字号、看图器、出题预览
-- [docs/rich-text-work-plan.md](docs/rich-text-work-plan.md) — 图片 + 公式的实施工作计划与进度（P0–P3 已完成，剩余真机验收）
-- [docs/ui-ux-audit.md](docs/ui-ux-audit.md) — 界面审查记录
+- [JSON 出题与图片打包指南](docs/question-authoring-guide.md) — 字段规则、resources 内嵌图片、审核与重试
+- [公式撰写规范](docs/math-authoring-guide.md) — `$…$` 写法、转义陷阱、导入格式、审稿清单
+- [R2 题目图片存储](docs/r2-storage.md) — 绑定、上传、资源导入与清理
+- [视觉设计规范（桌面）](docs/visual-design-spec.html) · [移动端视觉规范](docs/mobile-design-spec.html) · [题面富文本视觉规范](docs/rich-text-visual-spec.html)
+- [设计令牌参考值](docs/design-tokens.css) — 落地以 `web/src/styles/tokens.css` 为准
+- [mobile/README.md](mobile/README.md) — Android 壳、构建、发版与自动更新协议
 
-> 文档分层约定：`GOAL` / `migration` 是**立项设计**，允许保留当时的目标与未落地项；
-> `PLAN.md` 的「当前状态」与「变更记录」是**唯一进度事实来源**；两者冲突时改文档，别改代码来迁就文档。
+**项目历史（立项与过程记录，不代表当前进度）**
 
-## 致谢
+- [GOAL.md](GOAL.md) — 项目目标与范围（立项意图）
+- [PLAN.md](PLAN.md) — 实施计划与变更记录（进度事实来源）
+- [CODE_REVIEW.md](CODE_REVIEW.md) — 安全与体验审查，逐项标注「已修复 / 暂不解决」
+- [Flask → Svelte + Hono 迁移设计](docs/migration-svelte-hono.md)
+- [题面嵌图方案选型](docs/image-embed-options.md)（方案 A 已实施）· [公式渲染方案选型](docs/math-render-options.md)（方案 B：Temml → MathML）
+- [富文本实施计划](docs/rich-text-work-plan.md) · [界面审查记录](docs/ui-ux-audit.md)
+
+> 分层约定：`GOAL` / 迁移设计是**立项文档**，允许保留当时的目标与未落地项；
+> `PLAN.md` 的「当前状态」与「变更记录」是**唯一进度事实来源**；冲突时改文档，别改代码迁就文档。
+
+## 开源引用与致谢
 
 EasyTrain 的起点是 [CiE-XinYuChen/EXAM-MASTER](https://github.com/CiE-XinYuChen/EXAM-MASTER)
-（Flask + SQLite 的在线刷题系统，MIT，Copyright © 2024 Shayne Chen）。
-最初版本的界面设计与实现沿用了它：题库 / 练习 / 模拟考试 / 统计的页面结构、卡片式题目与
-移动端单手操作的约定、四种题型与题库字段、学习模式划分，都来自那个项目。
-现在这版是重写实现（Svelte + Hono + Capacitor），沿用的范围与上游许可原文
-见 [THIRD-PARTY-NOTICES.md §1](THIRD-PARTY-NOTICES.md)。
+（Flask + SQLite 在线刷题系统，MIT，Copyright © 2024 Shayne Chen）。
+最初版本的界面设计与实现沿用了它：页面结构、卡片式题目、移动端单手操作约定、四种题型与题库字段、学习模式划分。
+当前版本为 Svelte + Hono + Capacitor 重写实现；沿用范围与上游许可原文见 [THIRD-PARTY-NOTICES.md §1](THIRD-PARTY-NOTICES.md)。
 
-其余开源依赖（Svelte、Hono、Zod、Capacitor、AndroidX、Vite、Vitest、Wrangler 等）
-的版本与许可，见同一份文件的其余章节。
+主要开源依赖（完整版本与许可清单见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）：
+
+| 项目 | 用途 |
+| --- | --- |
+| [Svelte](https://svelte.dev) / [Vite](https://vite.dev) | 前端框架与构建 |
+| [Hono](https://hono.dev) | Worker 侧 HTTP 路由与中间件 |
+| [Zod](https://zod.dev) | 前后端共享的请求 / 响应契约 |
+| [Temml](https://github.com/ronkok/Temml) | LaTeX → MathML 公式排版（懒加载） |
+| [Capacitor](https://capacitorjs.com) / [AndroidX](https://developer.android.com/jetpack/androidx) | Android 壳与原生兼容层 |
+| [Vitest](https://vitest.dev) / [Wrangler](https://developers.cloudflare.com/workers/wrangler/) | 测试与 Cloudflare 部署 |
+| [TypeScript](https://www.typescriptlang.org) | 类型系统 |
+
+动效设计在原则层面参考了 Microsoft Fluent Design 与 Material Design 3 的公开指南（仅方法论，未复制代码或素材）。
+图标为手绘内联 SVG，字体只用系统字体栈，无第三方素材。
 
 ## 许可证
 
 本项目以 [MIT 许可证](LICENSE) 发布，Copyright (c) 2026 KaibaiToday。
-
 早期版本与界面设计衍生自 EXAM-MASTER（MIT，Copyright © 2024 Shayne Chen），
 其声明随 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 一同分发。

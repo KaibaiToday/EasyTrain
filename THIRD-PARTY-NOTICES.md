@@ -77,6 +77,7 @@ SOFTWARE.
 | [Svelte](https://svelte.dev) | 5.57.2 | MIT | 前端框架（编译期产出，运行时代码极薄） | Web 包 |
 | [Zod](https://zod.dev) | 3.25.76 | MIT | 请求/响应契约校验，前后端共用同一套 schema | Web 包、Worker |
 | [Hono](https://hono.dev) | 4.13.13 | MIT | Worker 侧 HTTP 路由与中间件 | Worker（服务端） |
+| [Temml](https://github.com/ronkok/Temml) | 0.14.0 | MIT | LaTeX → MathML 公式排版（懒加载 `math-*.js` chunk，Copyright © 2020 Ron Kok） | Web 包、APK 内静态页面 |
 | [Capacitor Core / Android](https://capacitorjs.com) | 7.6.9 | MIT | WebView 原生壳、插件桥、`BridgeActivity` | APK |
 | [AndroidX AppCompat](https://developer.android.com/jetpack/androidx) | 1.7.0 | Apache-2.0 | 原生主题与兼容层 | APK |
 | [AndroidX CoordinatorLayout](https://developer.android.com/jetpack/androidx) | 1.2.0 | Apache-2.0 | 壳层布局 | APK |

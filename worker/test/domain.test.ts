@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerText, buildFilters, durationText, filtersFromQuery, grade, reviewPlan, unpack } from '../src/domain';
+import { buildFilters, filtersFromQuery, grade, reviewPlan, unpack } from '../src/domain';
 
 const payload = JSON.stringify({
   options: [
@@ -101,17 +101,5 @@ describe('过滤与展示', () => {
   it('收藏与错题走 EXISTS', () => {
     expect(buildFilters({ search: '', type: '', module: '', difficulty: '' }, 'favorites', 2).where).toContain('favorites');
     expect(buildFilters({ search: '', type: '', module: '', difficulty: '' }, 'wrong', 2).where).toContain('correct = 0');
-  });
-
-  it('答案文本按字母排序，填空题不排序', () => {
-    expect(answerText('2,1', { '1': 'A', '2': 'B' })).toBe('AB');
-    expect(answerText('北京', {})).toBe('北京');
-    expect(answerText('', {})).toBe('未作答');
-  });
-
-  it('时长文案', () => {
-    expect(durationText(45)).toBe('45 秒');
-    expect(durationText(125)).toBe('2 分 5 秒');
-    expect(durationText(3600)).toBe('1 小时');
   });
 });

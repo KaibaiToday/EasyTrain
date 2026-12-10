@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
-  current_seq_qid INTEGER,
+  current_seq_qid INTEGER, -- 废弃：Flask 时代顺序练习指针，现行代码不读写（seq_progress 表取代）
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   role TEXT NOT NULL DEFAULT 'learner',
   invite_code TEXT NOT NULL DEFAULT '',
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS history (
   user_answer TEXT NOT NULL,
   correct INTEGER NOT NULL,
   timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
-  option_order TEXT NOT NULL DEFAULT '',
+  option_order TEXT NOT NULL DEFAULT '', -- 废弃：旧选项乱序快照，现行代码不读写
   client_id TEXT NOT NULL DEFAULT '',
   session_id INTEGER,
   elapsed INTEGER NOT NULL DEFAULT 0
@@ -54,15 +54,7 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
   duration INTEGER NOT NULL,
   completed INTEGER DEFAULT 0,
   score REAL,
-  paper TEXT NOT NULL DEFAULT ''
-);
-
-CREATE TABLE IF NOT EXISTS option_orders (
-  user_id INTEGER NOT NULL,
-  question_id INTEGER NOT NULL,
-  order_json TEXT NOT NULL,
-  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (user_id, question_id)
+  paper TEXT NOT NULL DEFAULT '' -- 废弃：旧考试快照列，现行代码不读写（question_ids 取代）
 );
 
 CREATE TABLE IF NOT EXISTS seq_progress (
