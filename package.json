@@ -1,0 +1,23 @@
+{
+  "name": "easytrain",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "worker",
+    "web"
+  ],
+  "scripts": {
+    "build": "npm run build -w web",
+    "dev": "npm run build -w web && npm run dev -w worker",
+    "test": "npm run test -w worker",
+    "typecheck": "npm run typecheck -w worker && npm run typecheck -w web",
+    "bench": "node bench/grade.ts",
+    "size": "node bench/size.ts",
+    "rich": "node bench/rich-usage.ts",
+    "check": "npm run rich && npm run typecheck && npm test && npm run bench && npm run size"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

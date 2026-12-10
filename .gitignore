@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------------------
+# EasyTrain — 只提交源码、配置与文档；构建产物、密钥、日志一律不进仓库。
+# ---------------------------------------------------------------------------
+
+# 依赖
+node_modules/
+
+# 构建产物（dist/ 匹配任意层级：web/dist、mobile/dist、dist）
+dist/
+coverage/
+*.tsbuildinfo
+
+# Cloudflare：wrangler.jsonc 存 Worker 名 / D1 库名与 ID，属部署方私有配置，只保留模板
+.wrangler/
+.dev.vars
+worker/wrangler.jsonc
+
+# 环境与密钥
+.env
+.env.*
+mobile/keystore/
+mobile/android/local.properties
+
+# 本机生成的会话 Cookie（含明文 token，禁入仓库）
+.cookies.txt
+
+# 网站静态分发目录：APK 与更新清单由发版脚本写入，随 worker 部署，不入库
+web/public/download/
+
+# Android 构建中间产物（APK/AAB/二维码均为产物）
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/android/app/src/main/assets/public/
+mobile/www/
+*.apk
+*.aab
+mobile/download-qr.png
+
+# 日志与系统垃圾
+*.log
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
+
+# 本仓库的 AI 协作工作区（截图、备份、会话笔记）
+.workbuddy/
+# 本地验收截图（QA 脚本输出，可随时重生成）
+.shots/
+# 用户题库交付物（包含用户提供的原始图片与来源，非应用源码）
+deliverables/

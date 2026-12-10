@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EasyTrain 题面富文本视觉规范 v1.0</title>
+<style>
+  :root {
+    --ink-25: #FAFBFC;
+    --ink-50: #F4F6F8;
+    --ink-100: #EDF0F3;
+    --ink-150: #E4E8ED;
+    --ink-200: #D8DEE5;
+    --ink-300: #C2C9D2;
+    --ink-400: #9AA3AE;
+    --ink-500: #7C8591;
+    --ink-600: #5F6873;
+    --ink-700: #414852;
+    --ink-800: #2A2F36;
+    --ink-900: #16191D;
+
+    --accent-50: #EDF2FE;
+    --accent-100: #DCE6FD;
+    --accent-200: #B8CCF9;
+    --accent-600: #1F5AE5;
+    --accent-700: #1746B8;
+
+    --success-50: #E9F6F0;
+    --success-600: #17805C;
+    --success-700: #0F6347;
+
+    --danger-50: #FCEFEC;
+    --danger-600: #C0392B;
+    --danger-700: #98291E;
+
+    --warn-50: #FDF6E3;
+    --warn-600: #9A6700;
+    --warn-700: #7A5200;
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans SC", system-ui, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", "Cascadia Mono", ui-monospace, "Menlo", "Consolas", monospace;
+
+    --line: var(--ink-150);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--ink-25);
+    color: var(--ink-900);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.73;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+
+  .toc {
+    position: sticky; top: 0; align-self: start;
+    height: 100vh; overflow: auto;
+    padding: 30px 18px 28px;
+    border-right: 1px solid var(--line);
+    background: #fff;
+  }
+  .toc-brand { font-size: 13px; letter-spacing: .04em; font-weight: 600; line-height: 1.3; }
+  .toc-brand span { display: block; font-size: 9px; letter-spacing: .18em; color: var(--ink-400); margin-top: 3px; }
+  .toc-ver { display: block; margin: 14px 0 20px; font-size: 11px; color: var(--ink-500); font-variant-numeric: tabular-nums; }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+  .toc a {
+    display: grid; grid-template-columns: 26px 1fr; align-items: baseline;
+    padding: 6px 8px; border-radius: 6px;
+    color: var(--ink-600); font-size: 12.5px; text-decoration: none;
+  }
+  .toc a:hover { background: var(--ink-50); color: var(--ink-900); }
+  .toc a b { font-size: 10px; color: var(--ink-400); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .toc-foot {
+    margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line);
+    font-size: 11px; line-height: 1.8; color: var(--ink-500);
+  }
+  .toc-foot b { color: var(--ink-800); }
+
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 48px 120px; }
+
+  .kicker {
+    margin: 0 0 14px; padding-top: 64px;
+    font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-400);
+  }
+  h1 {
+    margin: 0 0 18px; font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+    font-weight: 600;
+  }
+  .sub { margin: 0; max-width: 34em; font-size: 16px; color: var(--ink-600); }
+  .meta-table {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px; margin: 34px 0 0; padding: 0;
+    background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  }
+  .meta-table > div { background: #fff; padding: 14px 16px; }
+  .meta-table dt { font-size: 10px; letter-spacing: .08em; color: var(--ink-400); text-transform: uppercase; }
+  .meta-table dd { margin: 4px 0 0; font-size: 13px; color: var(--ink-800); }
+
+  section { padding-top: 64px; }
+  h2 {
+    margin: 0 0 22px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+    font-size: 24px; line-height: 1.3; letter-spacing: -.015em; font-weight: 600;
+  }
+  h2 em {
+    display: inline-block; margin-right: 12px;
+    font-style: normal; font-size: 12px; letter-spacing: .12em;
+    color: var(--ink-400); font-variant-numeric: tabular-nums;
+  }
+  h3 { margin: 34px 0 12px; font-size: 16px; font-weight: 600; letter-spacing: -.005em; }
+  h4 { margin: 24px 0 8px; font-size: 14px; font-weight: 600; color: var(--ink-700); }
+  h5 {
+    margin: 26px 0 10px; font-size: 11px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--ink-500); font-weight: 600;
+  }
+  p { margin: 0 0 14px; }
+  .lead { font-size: 16px; color: var(--ink-700); max-width: 36em; }
+
+  code {
+    font-family: var(--font-mono); font-size: .88em;
+    background: var(--ink-100); color: var(--ink-800);
+    padding: 1px 5px; border-radius: 4px;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0 24px; font-size: 13px; }
+  caption {
+    caption-side: top; text-align: left; padding-bottom: 8px;
+    font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-400);
+  }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  /* 首列多是「最大高 / 图注字号」这类短标签，列宽不足时会被断成两行，读起来像竖排 */
+  th:first-child, td:first-child { min-width: 5em; }
+  th { font-weight: 600; color: var(--ink-700); background: var(--ink-50); font-size: 12px; }
+  td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+
+  .rule {
+    display: grid; grid-template-columns: 74px 1fr; gap: 14px;
+    margin: 18px 0; padding: 14px 16px;
+    border-left: 2px solid var(--ink-300); background: var(--ink-50); border-radius: 0 8px 8px 0;
+    font-size: 13.5px;
+  }
+  .rule p:last-child { margin: 0; }
+  .rule .mark { font-weight: 600; color: var(--ink-500); line-height: 1.6; white-space: nowrap; font-size: 12px; }
+  .rule.do { border-left-color: var(--success-600); background: var(--success-50); }
+  .rule.do .mark { color: var(--success-700); }
+  .rule.dont { border-left-color: var(--danger-600); background: var(--danger-50); }
+  .rule.dont .mark { color: var(--danger-700); }
+  .rule.must { border-left-color: var(--accent-600); background: var(--accent-50); }
+  .rule.must .mark { color: var(--accent-700); }
+
+  .demo {
+    margin: 20px 0; border: 1px solid var(--line); border-radius: 12px;
+    background: #fff; overflow: hidden;
+  }
+  .demo-head {
+    padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--ink-25);
+    font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-500);
+  }
+  .demo-body { padding: 22px 20px; }
+  .demo-note { padding: 0 16px 16px; font-size: 12px; color: var(--ink-500); }
+
+  /* 题面演示：与线上同尺寸，外面套一张「题目卡片」 */
+  .stem-demo {
+    max-width: 356px; margin: 0 auto;
+    padding: 18px 16px;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    font-size: 17px; line-height: 1.6; color: var(--ink-900);
+    white-space: pre-line; text-align: left;
+  }
+  .stem-demo--desktop { max-width: 520px; }
+  .thumb-mock {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    margin: 16px 0;
+  }
+  .thumb-box {
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--ink-200); border-radius: 8px; background: var(--ink-50);
+    color: var(--ink-400); font-size: 11px; letter-spacing: .04em;
+  }
+  .thumb-box.sq { width: 162px; height: 162px; }
+  .thumb-box.wide { width: 100%; max-width: 480px; aspect-ratio: 4 / 1; }
+  .thumb-box.tall { width: 66px; height: 162px; }
+  .thumb-caption { font-size: 12px; line-height: 1.5; color: var(--ink-600); text-align: center; }
+
+  .frac {
+    display: inline-flex; flex-direction: column; align-items: center;
+    vertical-align: middle; margin: 0 3px; line-height: 1.25;
+  }
+  .frac > span:first-child { padding: 0 4px; border-bottom: 1px solid currentColor; }
+  .frac > span:last-child { padding: 0 4px; }
+  .formula-line {
+    display: block; margin: 16px 0; text-align: center;
+    font-size: 19px; font-family: "Cambria Math", "STIX Two Math", var(--font-sans);
+  }
+  .inline-formula { font-size: 18px; font-family: "Cambria Math", "STIX Two Math", var(--font-sans); }
+
+  .state-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .state-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fff;
+  }
+  .state-card h6 {
+    margin: 0 0 10px; font-size: 10.5px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--ink-400); font-weight: 600;
+  }
+  .state-card .body { font-size: 13px; color: var(--ink-600); }
+  .fallback-mock {
+    display: flex; align-items: center; justify-content: center;
+    min-width: 180px; min-height: 80px; max-width: 100%;
+    border: 1px dashed var(--ink-200); border-radius: 8px; background: var(--ink-50);
+    color: var(--ink-600); font-size: 13px;
+  }
+  .err-mock {
+    display: inline-block; padding: 0 8px; border-radius: 4px;
+    background: var(--danger-50); color: var(--danger-700);
+    font-family: var(--font-mono); font-size: 13px;
+  }
+  .err-bad {
+    display: inline-block; padding: 8px 10px; border-radius: 4px;
+    background: var(--danger-50); color: var(--danger-700);
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.5; max-width: 100%;
+  }
+
+  .checklist { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 0; }
+  .checklist li {
+    display: grid; grid-template-columns: 22px 1fr; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px;
+  }
+  .checklist li::before {
+    content: ""; width: 14px; height: 14px; margin-top: 4px;
+    border: 1px solid var(--ink-300); border-radius: 4px;
+  }
+
+  .divider { height: 1px; background: var(--line); margin: 44px 0; border: 0; }
+
+  .tag {
+    display: inline-block; padding: 1px 7px; border-radius: 999px;
+    font-size: 10.5px; letter-spacing: .04em; vertical-align: 1px;
+  }
+  .tag.must { background: var(--ink-900); color: #fff; }
+  .tag.should { background: var(--ink-100); color: var(--ink-700); }
+  .tag.may { border: 1px dashed var(--ink-300); color: var(--ink-500); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .toc ol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .wrap { padding: 0 20px 80px; }
+    h1 { font-size: 30px; }
+    .meta-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rule { grid-template-columns: 1fr; gap: 4px; }
+    th, td { padding: 8px; }
+    th:first-child, td:first-child { min-width: 4.8em; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="toc">
+  <div class="toc-brand">EasyTrain<span>RICH TEXT SPEC</span></div>
+  <span class="toc-ver">v1.0 · 2026-11-09</span>
+  <ol>
+    <li><a href="#s0"><b>00</b>概览与边界</a></li>
+    <li><a href="#s1"><b>01</b>内容模型</a></li>
+    <li><a href="#s2"><b>02</b>图片</a></li>
+    <li><a href="#s3"><b>03</b>公式</a></li>
+    <li><a href="#s4"><b>04</b>看图器</a></li>
+    <li><a href="#s5"><b>05</b>出题端</a></li>
+    <li><a href="#s6"><b>06</b>令牌映射</a></li>
+    <li><a href="#s7"><b>07</b>无障碍</a></li>
+    <li><a href="#s8"><b>08</b>禁止事项</a></li>
+    <li><a href="#s9"><b>09</b>验收清单</a></li>
+    <li><a href="#s10"><b>A</b>本次落地</a></li>
+  </ol>
+  <div class="toc-foot">
+    规范性用语：<br />
+    <b>必须</b> = 阻断合并<br />
+    <b>应当</b> = 需说明理由<br />
+    <b>可以</b> = 建议
+  </div>
+</aside>
+
+<main>
+<div class="wrap">
+
+<header class="cover" id="top">
+  <p class="kicker">Design System / 题面富文本</p>
+  <h1>题面里的图与公式，<br />要像印在纸上</h1>
+  <p class="sub">
+    题干、选项、解析里现在可以放图片与公式。它们不是装饰，是题目的一部分：
+    学生要能一眼看完图、读懂公式、点开看细节。本文件定死这两类内容的尺寸、间距、
+    失败与加载的样子，以及与出题端预览的关系。
+  </p>
+  <div class="meta-table">
+    <div><dt>适用范围</dt><dd>题面渲染 · 看图器 · 出题预览</dd></div>
+    <div><dt>基准视口</dt><dd>390×844 / 1280×900</dd></div>
+    <div><dt>依赖规范</dt><dd>visual-design-spec v1.1</dd></div>
+    <div><dt>实现</dt><dd>RichText / MediaThumb / MediaViewer</dd></div>
+  </div>
+</header>
+
+<!-- ============ 00 ============ -->
+<section id="s0">
+  <h2><em>00</em> 概览与边界</h2>
+
+  <p class="lead">
+    通用视觉规范（<code>visual-design-spec.html</code>）管颜色、字阶、控件与布局；这份只管一件事：
+    当题面里出现图片和公式，它们占多大、离文字多远、加载不出来时是什么样。
+  </p>
+
+  <h5>这份规范管什么</h5>
+  <table>
+    <caption>覆盖范围</caption>
+    <tr><th>对象</th><th>路由</th><th>本文对应章节</th></tr>
+    <tr><td>做题页的题面 / 选项 / 解析</td><td><code>/practice/*</code> <code>/exam/:id</code> <code>/history/:id</code></td><td>02 03</td></tr>
+    <tr><td>全屏看图</td><td>做题页内的 <code>dialog</code></td><td>04</td></tr>
+    <tr><td>出题页的插入与预览</td><td><code>/admin/new</code> <code>/admin/edit/:id</code></td><td>05</td></tr>
+    <tr><td>导入结果里的写法提醒</td><td><code>/admin/import</code></td><td>05.4</td></tr>
+  </table>
+
+  <h5>不管什么</h5>
+  <ul>
+    <li>列表类页面（题库、足迹、归档）只显示 <code>［图］</code> 占位，不渲染缩略图——那是 <code>plainRich()</code> 的职责，不适用本文的尺寸规则。</li>
+    <li>公式的语义正确性（如 <code>\frac{}{}</code> 少参数）不在视觉规范范围内，由导入自检与编辑页预览负责。</li>
+    <li>图片本身的内容质量（分辨率、水印、版权）由出题人负责，本文只管浏览器里的呈现。</li>
+  </ul>
+
+  <h5>五条裁决原则</h5>
+  <div class="rule must">
+    <span class="mark">原则一</span>
+    <p><strong>图与公式都是「块」，不是「字」。</strong>它们独占一行，不与文字抢同一行行高。唯一例外是行内公式，
+    它按字符参与排版。</p>
+  </div>
+  <div class="rule must">
+    <span class="mark">原则二</span>
+    <p><strong>缩略图的任务是「让人认出这是什么图」，不是「看清图里的字」。</strong>所以有高度上限，
+    点开才给全尺寸。任何情况下都不允许用缩略图承载关键细节。</p>
+  </div>
+  <div class="rule must">
+    <span class="mark">原则三</span>
+    <p><strong>失败要说人话。</strong>图挂了给人话 + 原图入口；公式错了显示源码，不显示排版引擎的英文堆栈。
+    页面任何一块坏掉，都不能让整页看起来崩了。</p>
+  </div>
+  <div class="rule">
+    <span class="mark">原则四</span>
+    <p><strong>尺寸只由「内容」和「容器」决定，不由设备型号决定。</strong>同一张图在手机上窄一点，
+    是因为容器窄了，不是因为手机要特殊处理。</p>
+  </div>
+  <div class="rule">
+    <span class="mark">原则五</span>
+    <p><strong>出题人看到的换行，就是学生看到的换行。</strong>预览不是「大概齐」，是同构渲染。</p>
+  </div>
+</section>
+
+<!-- ============ 01 ============ -->
+<section id="s1">
+  <h2><em>01</em> 内容模型</h2>
+
+  <p class="lead">
+    一段题面文本被切成三种段：文字、图片、公式。每种段的排版行为在解析层就定了，渲染层不许再商量。
+  </p>
+
+  <table>
+    <caption>三种段的排版行为</caption>
+    <tr><th>段类型</th><th>写法</th><th>布局角色</th><th>对齐</th><th>可点</th></tr>
+    <tr><td>文字</td><td>普通文本</td><td>行内，继承题干 <code>pre-line</code></td><td>左对齐</td><td>否</td></tr>
+    <tr><td>图片</td><td><code>[!image:https://…|图注]</code></td><td><strong>块级</strong>，独占一行</td><td>水平居中（图 + 图注同轴）</td><td>是，打开看图器</td></tr>
+    <tr><td>行内公式</td><td><code>$…$</code></td><td>行内，参与断行</td><td>跟随文字</td><td>否</td></tr>
+    <tr><td>块级公式</td><td><code>$$…$$</code></td><td><strong>块级</strong>，独占一行</td><td>水平居中</td><td>否</td></tr>
+  </table>
+
+  <div class="rule dont">
+    <span class="mark">反例</span>
+    <p>把图片做成 <code>inline-block</code> 塞进句子里。一句话里出现一张 160px 高的图，整段的
+    <code>line-height</code> 会被这一张图撑到 160，前后两行文字之间出现一片空洞。文字与图各自成块，
+    是唯一不会让行距失控的做法。</p>
+  </div>
+
+  <h5>写法与呈现的对应</h5>
+  <table>
+    <caption>同一条题面的两种形态</caption>
+    <tr><th>题面原文</th><th>页面上</th></tr>
+    <tr><td><code>下图是哪种结构？[!image:https://…|甲苯]</code></td><td>一行文字，下面一张居中缩略图，图下 12px 图注「甲苯」</td></tr>
+    <tr><td><code>密度 $\rho=\frac{m}{V}$ 的单位是</code></td><td>公式与文字同一行，公式高约 18–20px，参与换行</td></tr>
+    <tr><td><code>$$\int_0^1 x^2\,dx$$</code></td><td>独立一行，居中，字号比正文大一档，上下各 16px</td></tr>
+    <tr><td><code>[!image:https://…]</code>（无图注）</td><td>只有图，没有图注行，图下不多留空</td></tr>
+  </table>
+
+  <div class="rule">
+    <span class="mark">建议</span>
+    <p>图片 token <strong>独占一行</strong>，前后各留一个换行。题干是 <code>pre-line</code>，多打的空行会原样变成空白：
+    图与图之间留两个换行，视觉上会多出一整行空白（约 27px），整段显得散。</p>
+  </div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="s2">
+  <h2><em>02</em> 图片</h2>
+
+  <p class="lead">
+    缩略图是一个「可点开的静态预览」。它严格保持图片原始比例，宽高各有一个上限，外框永远贴着图片走。
+  </p>
+
+  <h5>尺寸阶梯</h5>
+  <table>
+    <caption>缩略图上限（实测自 390×844 与 1280×900）</caption>
+    <tr><th>项</th><th class="num">桌面 ≥ 768</th><th class="num">手机 ≤ 767</th><th>说明</th></tr>
+    <tr><td>最大高</td><td class="num">200 px</td><td class="num">160 px</td><td>超过就开始挤压选项，一屏放不下「题干 + 图 + 3 个选项」</td></tr>
+    <tr><td>最大宽</td><td class="num">480 px</td><td class="num">容器宽</td><td>桌面上题干阅读宽 626，图超过 480 会抢走文字的主导权</td></tr>
+    <tr><td>加载前占位</td><td class="num">96 × 96</td><td class="num">96 × 96</td><td>只用于撑住位置，图片 onload 后由 <code>.is-loaded</code> 收回</td></tr>
+    <tr><td>描边 / 圆角</td><td class="num">1px / 8px</td><td class="num">同</td><td><code>--line-container</code> / <code>--radius-sm</code></td></tr>
+    <tr><td>图注字号</td><td class="num">12 px</td><td class="num">12 px</td><td><code>--text-xs</code>，<code>--text-muted</code></td></tr>
+    <tr><td>图与图注间距</td><td class="num">8 px</td><td class="num">8 px</td><td><code>--space-2</code></td></tr>
+    <tr><td>图与上下文间距</td><td class="num">16 px</td><td class="num">16 px</td><td><code>--space-4</code>，与块级公式同节奏</td></tr>
+  </table>
+
+  <h5>比例：只缩不放，永不裁切</h5>
+  <p>
+    图片宽度取 <code>auto</code>，由浏览器按原始比例和两个上限求解。三种典型比例的实测结果：
+  </p>
+
+  <div class="demo">
+    <div class="demo-head">手机 390 · 容器 324</div>
+    <div class="demo-body">
+      <div class="stem-demo">
+        <div class="thumb-mock">
+          <div class="thumb-box sq">300 × 300</div>
+          <span class="thumb-caption">方图 → 160 × 160</span>
+        </div>
+        <div class="thumb-mock">
+          <div class="thumb-box wide">1200 × 300</div>
+          <span class="thumb-caption">宽图 → 324 × 81，贴满容器</span>
+        </div>
+        <div class="thumb-mock">
+          <div class="thumb-box tall">240 × 600</div>
+          <span class="thumb-caption">窄长图 → 66 × 162</span>
+        </div>
+      </div>
+    </div>
+    <p class="demo-note">示意尺寸按实测值等比缩小绘制，用于对比三种比例在容器里的占比。</p>
+  </div>
+
+  <table>
+    <caption>实测：外框尺寸（含 1px 描边）</caption>
+    <tr><th>原图</th><th class="num">390 视口</th><th class="num">1280 视口</th></tr>
+    <tr><td>300 × 300</td><td class="num">162 × 162</td><td class="num">202 × 202</td></tr>
+    <tr><td>1200 × 300</td><td class="num">324 × 82.5</td><td class="num">480 × 121.5</td></tr>
+    <tr><td>240 × 600</td><td class="num">66 × 162</td><td class="num">82 × 202</td></tr>
+  </table>
+
+  <div class="rule dont">
+    <span class="mark">禁止</span>
+    <p>给 <code>&lt;img&gt;</code> 写 <code>width: 100%</code>。百分比的包含块是外框，外框宽度又由图片决定，
+    浏览器解不开这个循环，会退化成「按高度上限取值」：一张 300×300 的方图被压成 120×120，
+    而同一份题面里的宽图却撑满整行。2026-11-09 修复前线上就是这个样子。</p>
+  </div>
+
+  <h5>图注</h5>
+  <ul>
+    <li><strong>必须</strong>与图共用一条居中轴：容器 <code>align-items: center</code>，图注 <code>text-align: center</code>。
+    否则两个字图注会贴在图片左下角，像没对齐的注脚。</li>
+    <li>图注最多 120 字（<code>RICH_LIMITS.alt</code>），超出截断，不换行成第二屏。</li>
+    <li>图注<strong>不再解析</strong>嵌套语法：里面写 <code>$x$</code> 就显示成 <code>$x$</code>。需要解释的内容放解析里。</li>
+    <li>没有图注时，不渲染图注行，也不占位。</li>
+  </ul>
+
+  <h5>加载与失败</h5>
+  <div class="state-grid">
+    <div class="state-card">
+      <h6>加载中</h6>
+      <div class="thumb-box" style="width:96px;height:96px;margin:0 0 8px">96 × 96</div>
+      <div class="body">外框先占 96×96 的浅色方块，图片 onload 后收回成实际尺寸。避免选项被图片「撑下去」。</div>
+    </div>
+    <div class="state-card">
+      <h6>缩略图 404</h6>
+      <div class="body" style="margin-bottom:8px">不报错，先自动退回原图（<code>src</code>）再加载一次——<code>-thumb</code> 没生成是常见情况，不该等同于「图挂了」。</div>
+    </div>
+    <div class="state-card">
+      <h6>原图也失败</h6>
+      <div class="fallback-mock" style="margin-bottom:8px">图片加载失败 · 打开原图</div>
+      <div class="body">虚线框 + 淡底 + 居中文字，最少 180×80（手机 180×80，桌面 180×96）。整块可点，直连原图，用来分辨「图床挂了」和「页面没渲染」。</div>
+    </div>
+  </div>
+
+  <h5>交互态</h5>
+  <table>
+    <caption>缩略图四种状态</caption>
+    <tr><th>状态</th><th>表现</th><th>令牌</th></tr>
+    <tr><td>默认</td><td>1px 描边，<code>cursor: zoom-in</code></td><td><code>--line-container</code></td></tr>
+    <tr><td>悬停</td><td>描边加深，底不变，150ms</td><td><code>--ink-400</code> + <code>--dur-1</code></td></tr>
+    <tr><td>按下</td><td><code>scale(0.995)</code>，时长 100ms</td><td><code>--press-scale-sm</code></td></tr>
+    <tr><td>键盘聚焦</td><td>全局焦点环，2px + 2px 偏移</td><td><code>--focus-ring</code></td></tr>
+  </table>
+  <div class="rule">
+    <span class="mark">说明</span>
+    <p>缩略图面积大，按下只收 0.5%。用按钮的 0.97 会让人以为整块在往中间挤。</p>
+  </div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="s3">
+  <h2><em>03</em> 公式</h2>
+
+  <p class="lead">
+    公式由 Temml 排成 MathML，交给浏览器排版。视觉上只有两个决定：多大、允许怎样溢出。
+  </p>
+
+  <h5>两档字号</h5>
+  <table>
+    <caption>公式字号（相对题干正文）</caption>
+    <tr><th>形态</th><th class="num">倍率</th><th class="num">手机（题干 17）</th><th class="num">桌面（题干 20）</th><th>理由</th></tr>
+    <tr><td>行内 <code>$…$</code></td><td class="num">1.06em</td><td class="num">18.02 px</td><td class="num">21.2 px</td><td>系统数学字形视觉偏小，不放大一档会显得比正文弱</td></tr>
+    <tr><td>块级 <code>$$…$$</code></td><td class="num">1.12em</td><td class="num">19.04 px</td><td class="num">22.4 px</td><td>独占一行，是「插图级」元素，与正文同号会显得塌</td></tr>
+  </table>
+
+  <div class="demo">
+    <div class="demo-head">行内与块级的对比</div>
+    <div class="demo-body">
+      <div class="stem-demo stem-demo--desktop">
+        温度升高时，密度会变小，因为 <span class="inline-formula">ρ = m / V</span> 中体积在变大。
+        <span class="formula-line">
+          <span class="frac"><span>x₁ + x₂</span><span>2</span></span> = x̄
+        </span>
+        上式说明了算术平均的写法。
+      </div>
+    </div>
+    <p class="demo-note">块级公式上下各 16px、水平居中；行内公式随文字断行，不打断行高节奏。</p>
+  </div>
+
+  <h5>溢出策略</h5>
+  <table>
+    <caption>块级公式在窄屏上的行为</caption>
+    <tr><th>方向</th><th>策略</th><th>原因</th></tr>
+    <tr><td>横向</td><td><code>overflow-x: auto</code></td><td>长公式（多重积分、矩阵）在 324px 容器里放不下，允许横向滑动，左侧不裁</td></tr>
+    <tr><td>纵向</td><td><code>overflow-y: hidden</code> + 上下 <code>--space-2</code> 内边距</td><td>分式的分子分母是「墨迹溢出」，会顶出行盒；若让 y 轴自动，会凭空冒出一条竖向滚动条</td></tr>
+    <tr><td>宽度</td><td><code>width: max-content</code> + <code>margin-inline: auto</code></td><td>空间够就居中；不够时自动外边距归零，从左侧开始滚动</td></tr>
+  </table>
+
+  <h5>未就绪与错误</h5>
+  <div class="state-grid">
+    <div class="state-card">
+      <h6>引擎加载中</h6>
+      <div class="body" style="margin-bottom:8px"><code style="color:var(--ink-500)">a^2+b^2</code></div>
+      <div class="body">先显示 TeX 源码，<strong>等宽字体 + <code>--text-muted</code></strong>，明确「这是占位不是题面」。MathML 接管后样式自动失效。</div>
+    </div>
+    <div class="state-card">
+      <h6>语法错误</h6>
+      <div class="body" style="margin-bottom:8px"><span class="err-mock">\frac{1}{</span></div>
+      <div class="body">显示<strong>源码</strong>：淡红底、红字、等宽、<code>title</code> 提示「公式无法渲染」。绝不显示 <code>ParseError: Unexpected end of input…</code>。</div>
+    </div>
+  </div>
+
+  <div class="rule dont">
+    <span class="mark">反例</span>
+    <p>直接把排版引擎的错误输出贴到题面上。Temml 在 <code>throwOnError: false</code> 时会输出
+    <code>&lt;span class="temml-error"&gt;</code>：源码 + 两行英文解析错误，在手机上占掉三行红色文字，
+    学生看到的是「这网站坏了」。2026-11-09 已改为识别该输出并回退成源码。</p>
+    <div style="margin-top:10px">
+      <span class="err-bad">\frac{1}{<br /><br />ParseError:&nbsp; Unexpected end of input in a macro argument, expected '}' at end of input: \frac{1}{</span>
+    </div>
+  </div>
+
+  <div class="rule must">
+    <span class="mark">约束</span>
+    <p>公式内容<strong>必须</strong>经 <code>DOMParser</code> + <code>importNode</code> 注入。全站 0 处 <code>{@html}</code>，
+    题面内容永远不拼进 HTML 字符串——这是把 XSS 面压缩到「图片地址填错」这一级的唯一原因。</p>
+  </div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="s4">
+  <h2><em>04</em> 看图器</h2>
+
+  <p class="lead">
+    点缩略图进入全屏。它是一次「临时离开题面」的动作，所以背景压到接近纯黑，控件只保留三个：
+    关闭、计数、原图。
+  </p>
+
+  <table>
+    <caption>看图器版式</caption>
+    <tr><th>项</th><th class="num">桌面</th><th class="num">手机</th><th>说明</th></tr>
+    <tr><td>遮罩</td><td class="num">rgb(0 0 0 / .92)</td><td class="num">同</td><td>不用纯黑：留一点层次，避免像系统崩溃页</td></tr>
+    <tr><td>顶栏背景</td><td class="num">rgb(0 0 0 / .55)</td><td class="num">同</td><td>叠在遮罩上，图片滑到顶栏下列时仍能看清按钮</td></tr>
+    <tr><td>顶栏内边距</td><td class="num">12 / 16</td><td class="num">12 / 16 + 安全区</td><td><code>env(safe-area-inset-top)</code></td></tr>
+    <tr><td>按钮高</td><td class="num">44 px</td><td class="num">44 px</td><td>与全站触摸目标一致</td></tr>
+    <tr><td>图片留白</td><td class="num">72px 上下</td><td class="num">64px 上下</td><td>给顶栏与手势区让位</td></tr>
+    <tr><td>图片适配</td><td class="num">contain</td><td class="num">contain</td><td>永不裁切、永不放大到模糊</td></tr>
+  </table>
+
+  <h5>按钮</h5>
+  <ul>
+    <li>左：<strong>关闭</strong>；右：<strong>原图</strong>（新标签打开）；中间：<code>1 / 3</code> 计数。</li>
+    <li>计数只在多图时出现，单图不显示「1 / 1」。</li>
+    <li>描边 <code>1px rgb(255 255 255 / .35)</code>，悬停底色 <code>.12</code>、描边 <code>.6</code>。</li>
+    <li>黑底上品牌蓝焦点环对比不足，看图器内<strong>必须</strong>把 <code>outline-color</code> 改成白色。</li>
+  </ul>
+
+  <h5>关闭的四条路</h5>
+  <table>
+    <tr><th>方式</th><th>行为</th></tr>
+    <tr><td>点「关闭」</td><td>关闭并把焦点还给触发它的缩略图</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>同上（原生 <code>dialog</code> 的 <code>cancel</code>）</td></tr>
+    <tr><td>点遮罩空白处</td><td>同上；点到图片不关</td></tr>
+    <tr><td>Android 返回键</td><td>打开时 <code>history.pushState</code>，<code>popstate</code> 关闭——不接管会直接退出做题页</td></tr>
+  </table>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="s5">
+  <h2><em>05</em> 出题端</h2>
+
+  <p class="lead">
+    出题人面对两样东西：一排插入按钮，和一块即时预览。预览必须与做题页同构，否则「看起来没问题」就没有意义。
+  </p>
+
+  <h5>5.1 插入工具条</h5>
+  <table>
+    <caption>三个按钮</caption>
+    <tr><th>按钮</th><th>插入内容</th><th class="num">桌面高</th><th class="num">手机高</th><th>光标落点</th></tr>
+    <tr><td>插图</td><td><code>[!image:|图注]</code></td><td class="num">32</td><td class="num">44</td><td>选中「地址」段，直接粘贴覆盖</td></tr>
+    <tr><td>行内公式</td><td><code>$…$</code></td><td class="num">32</td><td class="num">44</td><td>落在 <code>$</code> 中间</td></tr>
+    <tr><td>块级公式</td><td><code>$$…$$</code></td><td class="num">32</td><td class="num">44</td><td>自动补前后换行，独占一行</td></tr>
+  </table>
+  <ul>
+    <li>按钮<strong>必须</strong>用 <code>pointerdown + preventDefault</code>，否则点击时 textarea 失焦、光标位置丢失，插入会跑到末尾。</li>
+    <li>工具条与输入框间距 8，与预览间距 8；同一字段的两个工具条（题干 / 解析）样式一致。</li>
+    <li>按钮文案用中文全称，不用图标：三个按钮语义差别大，图标猜不出来。</li>
+  </ul>
+
+  <h5>5.2 两种预览形态</h5>
+  <table>
+    <caption>为什么不是一种</caption>
+    <tr><th>位置</th><th>形态</th><th>字号</th><th>理由</th></tr>
+    <tr><td>题干 / 总解析</td><td>灰底卡片 + 1px 描边 + 圆角 8</td><td class="num">题干 20 / 手机 17；解析 15</td><td>一页最多两块，卡片能明确「这是预览，不是输入框」</td></tr>
+    <tr><td>每个选项</td><td>左侧 2px 竖线 + 缩进</td><td class="num">14</td><td>选项可能十几条，全做成卡片会让页面变成一堵墙</td></tr>
+  </table>
+  <ul>
+    <li>题干预览<strong>必须</strong>使用题干字号（<code>--text-stem</code>），否则判断不了断行位置。</li>
+    <li>预览只在字段非空时出现，空字段不显示一张空卡片。</li>
+    <li>预览里的图与公式走<strong>同一套</strong>渲染组件，不做「简化版」。</li>
+  </ul>
+
+  <h5>5.3 粘贴归一</h5>
+  <p>
+    Overleaf / MathType 复制出来的是 <code>\[…\]</code>、<code>\(…\)</code>。粘贴时归一成本项目的
+    <code>$$…$$</code>、<code>$…$</code>，并且<strong>只在识别到外来定界符时接管</strong>，
+    普通文本粘贴保持原样（不能吞掉用户的换行）。
+  </p>
+
+  <h5>5.4 导入结果的写法提醒</h5>
+  <p>
+    导入预览里的「需要留意」列表，逐条给出<strong>题号 + 字段 + 问题</strong>，例如
+    「第 3 条 · 选项 B：公式里的花括号不成对」。它只是提醒：题目照常导入，作者改完再导一次即可。
+  </p>
+  <table>
+    <caption>提醒与状态的视觉边界</caption>
+    <tr><th>类型</th><th>颜色</th><th>是否阻断</th></tr>
+    <tr><td>写法提醒（图片 token / 定界符 / 括号）</td><td><code>--warn-600</code> 文字，不加底色</td><td>否</td></tr>
+    <tr><td>致命错误（缺题干 / 无选项 / 无答案）</td><td><code>--danger-700</code>，整条不可导入</td><td>是</td></tr>
+    <tr><td>可导入</td><td><code>--success-700</code></td><td>—</td></tr>
+  </table>
+</section>
+
+<!-- ============ 06 ============ -->
+<section id="s6">
+  <h2><em>06</em> 令牌映射</h2>
+
+  <p class="lead">所有视觉值必须来自令牌。下表是这套组件的完整取值，出现表外的值即为缺陷。</p>
+
+  <table>
+    <caption>元素 → 令牌</caption>
+    <tr><th>元素</th><th>属性</th><th>令牌</th></tr>
+    <tr><td rowspan="4">缩略图外框</td><td>描边</td><td><code>1px solid var(--line-container)</code></td></tr>
+    <tr><td>圆角</td><td><code>var(--radius-sm)</code></td></tr>
+    <tr><td>底色（透明图可见）</td><td><code>var(--bg-subtle)</code></td></tr>
+    <tr><td>悬停描边</td><td><code>var(--ink-400)</code></td></tr>
+    <tr><td rowspan="2">图注</td><td>颜色 / 字号</td><td><code>var(--text-muted)</code> / <code>var(--text-xs)</code></td></tr>
+    <tr><td>行高</td><td>1.5（图注为单行辅助文本，不参与正文字阶）</td></tr>
+    <tr><td rowspan="3">失败占位</td><td>描边</td><td><code>1px dashed var(--line-container)</code></td></tr>
+    <tr><td>底色 / 文字</td><td><code>var(--bg-subtle)</code> / <code>var(--text-muted)</code></td></tr>
+    <tr><td>字号</td><td><code>var(--text-sm)</code></td></tr>
+    <tr><td rowspan="3">块级公式</td><td>上下外边距</td><td><code>var(--space-4)</code></td></tr>
+    <tr><td>上下内边距</td><td><code>var(--space-2)</code></td></tr>
+    <tr><td>字号</td><td>1.12em（相对题干）</td></tr>
+    <tr><td rowspan="2">错误公式</td><td>底色 / 文字</td><td><code>var(--danger-50)</code> / <code>var(--danger-700)</code></td></tr>
+    <tr><td>字体 / 字号</td><td><code>var(--font-mono)</code> / <code>var(--text-sm)</code></td></tr>
+    <tr><td rowspan="3">预览卡片</td><td>描边 / 圆角</td><td><code>var(--line-container)</code> / <code>var(--radius-sm)</code></td></tr>
+    <tr><td>底色</td><td><code>var(--bg-subtle)</code></td></tr>
+    <tr><td>内边距</td><td><code>var(--space-3) var(--space-4)</code></td></tr>
+    <tr><td>选项预览竖线</td><td>左边框</td><td><code>2px solid var(--line-container)</code></td></tr>
+    <tr><td>看图器遮罩</td><td>背景</td><td>固定 <code>rgb(0 0 0 / .92)</code>（黑底是功能色，不随主题）</td></tr>
+  </table>
+
+  <div class="rule">
+    <span class="mark">例外</span>
+    <p>看图器内部允许出现纯白与黑色透明度：它是一块「灯箱」，不继承浅色/深色主题的语义色。
+    这些值集中在 <code>.media-viewer</code> 段内，不扩散到其他组件。</p>
+  </div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section id="s7">
+  <h2><em>07</em> 无障碍</h2>
+
+  <table>
+    <caption>硬指标</caption>
+    <tr><th>项</th><th>要求</th><th>实现</th></tr>
+    <tr><td>缩略图语义</td><td>可聚焦、可回车触发</td><td><code>&lt;button type="button"&gt;</code>，<code>aria-label</code> 带图注</td></tr>
+    <tr><td>无图注时</td><td>仍有可读名称</td><td><code>aria-label="查看大图"</code></td></tr>
+    <tr><td>图注</td><td>不是 alt 的替代品</td><td><code>alt</code> 用图注文本；两者一致时读屏只读一次</td></tr>
+    <tr><td>触摸目标</td><td>≥ 44 × 44</td><td>缩略图最小 96×96；看图器按钮 44 高</td></tr>
+    <tr><td>对比度</td><td>文字 ≥ 4.5:1</td><td>图注 <code>--text-muted</code> 在 <code>--bg</code> 上 5.46:1；错误公式 <code>--danger-700</code> 在 <code>--danger-50</code> 上 7.0:1</td></tr>
+    <tr><td>焦点环</td><td>深色遮罩上可见</td><td>看图器内白色 <code>outline-color</code></td></tr>
+    <tr><td>动效</td><td>尊重减弱偏好</td><td>统一由 <code>motion.css</code> 的 <code>prefers-reduced-motion</code> 处理，组件不各自实现</td></tr>
+    <tr><td>公式朗读</td><td>依赖 MathML 语义</td><td>不额外加 <code>aria-label</code>，避免与 MathML 重复朗读</td></tr>
+  </table>
+
+  <div class="rule must">
+    <span class="mark">约束</span>
+    <p>缩略图<strong>必须</strong>是原生 <code>button</code>，不用 <code>div + onclick</code>。键盘用户靠 Tab 进入、
+    回车打开，缺了这两件事，图片对他们是不可达的。</p>
+  </div>
+</section>
+
+<!-- ============ 08 ============ -->
+<section id="s8">
+  <h2><em>08</em> 禁止事项</h2>
+
+  <table>
+    <caption>已经踩过或明确不做的</caption>
+    <tr><th>禁止</th><th>后果</th><th>替代</th></tr>
+    <tr><td><code>img { width: 100% }</code></td><td>方图被压成 120×120，宽图撑满整行</td><td><code>width: auto</code> + 双上限</td></tr>
+    <tr><td>图片做行内块塞进句子</td><td>整段行高被撑到图片高度</td><td>图片独占一行，居中</td></tr>
+    <tr><td>给缩略图加阴影</td><td>与「默认用描边」的体系冲突，页面变脏</td><td>1px 描边 + 淡底</td></tr>
+    <tr><td>显示排版引擎的英文报错</td><td>三行红字，像站点故障</td><td>源码 + 淡红底 + <code>title</code></td></tr>
+    <tr><td>针对 <code>.dark</code> 写组件选择器</td><td>主题只换令牌值，写死选择器会漏</td><td>只用语义令牌</td></tr>
+    <tr><td>用 <code>{@html}</code> 渲染题面</td><td>XSS 面从「图片地址」扩大到「任意 HTML」</td><td><code>parseRich</code> + 组件渲染</td></tr>
+    <tr><td>自定义滚动条样式</td><td>与系统手势冲突，且各端表现不一致</td><td>用系统默认</td></tr>
+    <tr><td>图片里嵌关键题目信息</td><td>缩略图看不清、图床挂了题就废</td><td>关键信息写进题干文字</td></tr>
+  </table>
+</section>
+
+<!-- ============ 09 ============ -->
+<section id="s9">
+  <h2><em>09</em> 验收清单</h2>
+
+  <p class="lead">合并前逐条勾。任何一条不满足，都算视觉缺陷，不算「小问题」。</p>
+
+  <ul class="checklist">
+    <li>390 与 1280 两个视口下，题干、选项、解析里的图片都完整可见，页面无横向滚动。</li>
+    <li>方图、宽图、窄长图三种比例都保持原始比例，没有被拉伸或裁切。</li>
+    <li>图注在图片正下方居中；多行图注每一行都居中。</li>
+    <li>图片加载前后，下方选项的位置不出现明显跳动（占位 96×96 生效）。</li>
+    <li>图片 404 时显示「图片加载失败 · 打开原图」，点击能直连原图。</li>
+    <li>公式语法错误时只显示源码 + 淡红底，页面上不出现 <code>ParseError</code>。</li>
+    <li>块级公式在窄屏可横向滚动，且没有竖向滚动条。</li>
+    <li>看图器可用按钮 / Esc / 遮罩 / 返回键四种方式关闭，关闭后焦点回到缩略图。</li>
+    <li>出题页题干预览的字号与做题页一致（手机 17 / 桌面 20）。</li>
+    <li>键盘 Tab 能依次走到每个缩略图与看图器按钮，焦点环清晰可见。</li>
+  </ul>
+</section>
+
+<!-- ============ A ============ -->
+<section id="s10">
+  <h2><em>A</em> 本次落地</h2>
+
+  <p class="lead">2026-11-09 按本规范调整的实现，全部在 <code>web/src/styles/app.css</code> 与
+  <code>mobile.css</code> 的「题面富文本」段内。</p>
+
+  <table>
+    <caption>改动对照</caption>
+    <tr><th>项</th><th>调整前</th><th>调整后</th><th>依据</th></tr>
+    <tr><td>缩略图宽高</td><td><code>width: 100%</code> + <code>max-height</code>，方图 120×120</td><td><code>width: auto</code> + 高 200/160、宽 480 双上限</td><td>§02 比例</td></tr>
+    <tr><td>手机缩略图高</td><td>120 px</td><td>160 px</td><td>§02 尺寸阶梯</td></tr>
+    <tr><td>加载占位</td><td>无，图片未到时外框 2×2</td><td>96×96 占位，<code>.is-loaded</code> 后收回</td><td>§02 加载</td></tr>
+    <tr><td>失败占位</td><td>44 高的行内链接，靠左</td><td>180×80/96 的居中虚线块</td><td>§02 失败</td></tr>
+    <tr><td>缩略图交互</td><td>只有 <code>cursor: zoom-in</code></td><td>悬停描边加深、按下 0.995</td><td>§02 交互态</td></tr>
+    <tr><td>块级公式字号</td><td>1.06em（与行内相同）</td><td>1.12em</td><td>§03 两档字号</td></tr>
+    <tr><td>块级公式间距</td><td>上下 12</td><td>上下 16，与图片同节奏</td><td>§03</td></tr>
+    <tr><td>错误公式</td><td>红字等宽，无底</td><td>淡红底 + 圆角 + <code>title</code></td><td>§03 错误</td></tr>
+    <tr><td>错误识别</td><td>只在引擎加载失败时标记</td><td>识别 <code>temml-error</code> 输出，语法错误也回退源码</td><td>§03 反例</td></tr>
+    <tr><td>题干预览字号</td><td>15px（与解析相同）</td><td><code>--text-stem</code>（17 / 20）</td><td>§05 预览</td></tr>
+    <tr><td>选项预览字号</td><td>13px</td><td>14px（<code>--text-ui</code>）</td><td>§05 预览</td></tr>
+    <tr><td>看图器焦点环</td><td>品牌蓝，黑底上几乎看不见</td><td>白色</td><td>§07 无障碍</td></tr>
+    <tr><td>看图器按钮</td><td>无悬停反馈</td><td>悬停底色 .12 + 描边 .6</td><td>§04 按钮</td></tr>
+    <tr><td>缺 id 的题目</td><td>payload 缺选项 id 时空串作 key，整块题面不渲染</td><td><code>unpack()</code> 按位置补 <code>1..n</code></td><td>§08 稳定性</td></tr>
+  </table>
+
+  <h5>实测数据</h5>
+  <table>
+    <caption>2026-11-09 · 390×844 与 1280×900 · CDP 实测</caption>
+    <tr><th>指标</th><th class="num">390 视口</th><th class="num">1280 视口</th></tr>
+    <tr><td>题干内容宽</td><td class="num">324 px</td><td class="num">626 px</td></tr>
+    <tr><td>方图外框</td><td class="num">162 × 162</td><td class="num">202 × 202</td></tr>
+    <tr><td>宽图外框</td><td class="num">324 × 82.5</td><td class="num">480 × 121.5</td></tr>
+    <tr><td>窄长图外框</td><td class="num">66 × 162</td><td class="num">82 × 202</td></tr>
+    <tr><td>图注与图片中心线偏差</td><td class="num">0 px</td><td class="num">0 px</td></tr>
+    <tr><td>块级公式盒</td><td class="num">324 × 54（无溢出）</td><td class="num">626 × 61（无溢出）</td></tr>
+    <tr><td>行内公式字号</td><td class="num">18.02 px</td><td class="num">21.2 px</td></tr>
+    <tr><td>块级公式字号</td><td class="num">19.04 px</td><td class="num">22.4 px</td></tr>
+    <tr><td>页面横向溢出</td><td class="num">无</td><td class="num">无</td></tr>
+  </table>
+
+  <hr class="divider" />
+
+  <p style="font-size:13px;color:var(--ink-500)">
+    相关文档：<code>docs/visual-design-spec.html</code>（通用视觉） ·
+    <code>docs/rich-text-work-plan.md</code>（实施计划） ·
+    <code>docs/math-authoring-guide.md</code>（公式写法） ·
+    <code>docs/image-embed-options.md</code>（方案与排障）
+  </p>
+</section>
+
+</div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "_说明": "可直接导入的内嵌图片示例：figure1 是一张 1×1 PNG，仅用于验证流程。请用实际图片的 MIME 和纯 base64 替换 type/data。",
+  "resources": {
+    "figure1": {
+      "type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aC5kAAAAASUVORK5CYII="
+    }
+  },
+  "题目": [
+    {
+      "题型": "单选题",
+      "模块": "图片导入示例",
+      "难度": "简单",
+      "题干": "【导入示例】下面的图片由 JSON resources 自动上传。该资源能否被多个位置共用？\n[!image:resource:figure1|示例图片（1×1 像素）]",
+      "选项": [
+        { "内容": "可以", "解析": "同一资源名可在多道题或多个位置引用。" },
+        { "内容": "不可以", "解析": "无需为每次引用重复编码图片。" }
+      ],
+      "答案": "A",
+      "总解析": "确认导入时才写入 R2，并将资源引用替换为正式图片链接。\n[!image:resource:figure1|重复引用同一资源]"
+    }
+  ]
+}

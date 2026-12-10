@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN" style="background:#fafbfc">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#fafbfc" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>EasyTrain</title>
+    <style>
+      /* 启动前的首屏骨架：JS 未就绪时也不是白屏 */
+      html, body { margin: 0; background: #fafbfc; color: #16191d;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; }
+      .boot { min-height: 100dvh; display: flex; flex-direction: column; padding: 22px 20px; box-sizing: border-box; }
+      .boot-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .08em; font-size: 13px; }
+      /* 与 .brand-mark 完全一致，避免首屏与真身切换时跳动 */
+      .boot-mark { display: flex; flex-direction: column; justify-content: center; gap: 4px;
+        width: 32px; height: 36px; padding-left: 8px; box-sizing: border-box;
+        background: #16191d; border-radius: 8px; transform: rotate(-3deg); }
+      .boot-mark i { display: block; width: 16px; height: 2.5px; background: #fff; border-radius: 2px; }
+      .boot-mark i:nth-child(2) { width: 11px; }
+      .boot-name { display: block; }
+      .boot-name span { display: block; margin-top: 2px; font-weight: 400; font-size: 9px; letter-spacing: .28em; color: #5f6873; }
+      .boot-body { flex: 1; display: grid; gap: 12px; place-content: center; max-width: 420px; width: 100%; margin: 0 auto; }
+      .boot-line { height: 14px; border-radius: 8px; background: linear-gradient(90deg, #f4f6f8 25%, #edf0f3 37%, #f4f6f8 63%);
+        background-size: 400% 100%; animation: boot-shimmer 1.3s ease infinite; }
+      .boot-line.wide { height: 22px; width: 78%; }
+      .boot-line.mid { width: 92%; }
+      .boot-line.short { width: 55%; }
+      .boot-hint { text-align: center; color: #5f6873; font-size: 12px; margin-top: 8px; }
+      @keyframes boot-shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot-line { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot" aria-busy="true" aria-label="正在加载">
+        <div class="boot-brand">
+          <span class="boot-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="boot-name">EASY<span>TRAIN</span></span>
+        </div>
+        <div class="boot-body">
+          <div class="boot-line wide"></div>
+          <div class="boot-line mid"></div>
+          <div class="boot-line short"></div>
+          <div class="boot-hint">正在载入工作台…</div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

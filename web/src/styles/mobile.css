@@ -1,0 +1,1236 @@
+/*
+ * 手机层（≤767）—— 移动端视觉规范落地
+ * 规范：docs/mobile-design-spec.html
+ *
+ * 职责边界：
+ *   app.css 负责"结构"（桌面/平板的版式与组件形态）；
+ *   本文件负责"手机的一套值"：画布、顶栏、标签栏、列表卡片、
+ *   触摸目标、表单、弹层与安全区。桌面端不加载这里的任何一条。
+ *
+ * 顺序：tokens → base → app → motion → mobile
+ * 因此同一选择器在本文件里写出的值，就是手机上的最终值。
+ */
+
+/* ============================================================
+   01 基础：触摸行为
+   ============================================================ */
+@media (max-width: 767px) {
+  html {
+    /* 原生 App 没有点击高亮方块；用状态层（.ripple / :active）替代 */
+    -webkit-tap-highlight-color: transparent;
+    /* 页面底部要留出标签栏，锚点跳转不能落到栏下面 */
+    scroll-padding-top: calc(var(--m-appbar-h) + 8px);
+    scroll-padding-bottom: calc(var(--m-tabbar-h) + 16px);
+  }
+
+  body {
+    /* 阻止滚动链传到 body：抽屉、弹层、答案卡各自滚动到底就停 */
+    overscroll-behavior-y: contain;
+    text-rendering: optimizeSpeed;
+  }
+
+  /* 去掉 300ms 双击缩放等待；输入框除外（要允许选择文字） */
+  a,
+  button,
+  summary,
+  [role='button'],
+  .tab,
+  .answer-option {
+    touch-action: manipulation;
+  }
+
+  /* 手机端没有 hover，把桌面 hover 的抬升换成更轻的反馈 */
+  .button:hover:not(:disabled),
+  .icon-button:hover,
+  .mode-card:hover,
+  .text-btn:hover {
+    background: var(--control-default);
+    border-color: var(--line-container);
+    box-shadow: none;
+  }
+}
+
+/* ============================================================
+   02 画布：安全区、留白、内容宽
+   ============================================================ */
+@media (max-width: 767px) {
+  .workspace {
+    /* 顶部安全区由 workspace 统一承担：有/无顶栏都不会压到刘海下 */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: 0;
+  }
+
+  .page,
+  .page.focus-page,
+  .page.exam-page {
+    max-width: 100%;
+    padding: var(--space-4) var(--m-gutter)
+      calc(var(--m-tabbar-h) + env(safe-area-inset-bottom) + var(--space-5));
+  }
+
+  /* 有顶栏时首屏从 12 起，避免"标题栏 + 16 + 大标题"叠成三层留白 */
+  .page:first-child {
+    padding-top: var(--space-3);
+  }
+
+  .focus-page,
+  .exam-page {
+    padding-bottom: calc(var(--m-tabbar-h) + env(safe-area-inset-bottom) + var(--space-10));
+  }
+
+  .page-heading {
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    align-items: center;
+  }
+
+  .page-heading h1 {
+    font-size: var(--text-h1);
+  }
+
+  .page-heading .eyebrow,
+  .page-heading .lede {
+    display: none;
+  }
+
+  /* 顶栏已经给了标题，内容区不再重复一遍大标题 */
+  .has-appbar .page-heading {
+    justify-content: flex-end;
+    margin-bottom: var(--space-3);
+  }
+
+  .has-appbar .page-heading h1 {
+    display: none;
+  }
+
+  /* 页头按钮与标题同排时用 40 高，不再顶到 48 抢视觉 */
+  .page-heading > .button {
+    min-height: var(--control-h-sm);
+    padding: 0 var(--space-4);
+    font-size: var(--text-sm);
+  }
+}
+
+/* ============================================================
+   03 顶栏（AppBar）
+   ============================================================ */
+.m-appbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .m-appbar {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: var(--z-nav);
+    display: grid;
+    grid-template-columns: var(--m-touch) minmax(0, 1fr) var(--m-touch);
+    align-items: center;
+    height: var(--m-appbar-h);
+    padding: 0 var(--space-2);
+    border-bottom: 1px solid var(--line-decor);
+    /* 亚克力：内容从底下穿过时仍能读出标题 */
+    background: var(--m-bar-bg);
+    backdrop-filter: blur(var(--m-bar-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--m-bar-blur)) saturate(160%);
+  }
+
+  .m-back {
+    display: grid;
+    place-items: center;
+    width: var(--m-touch);
+    height: var(--m-touch);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .m-back:active {
+    background: var(--overlay-press);
+  }
+
+  .m-appbar-title {
+    min-width: 0;
+    padding-left: var(--space-1);
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--text-body-lg);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-heading);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-appbar-tail {
+    justify-self: end;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ============================================================
+   04 底部标签栏（TabBar）
+   ============================================================ */
+@media (max-width: 767px) {
+  .mobile-dock,
+  .mobile-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-dock);
+    padding: 0 max(4px, env(safe-area-inset-right))
+      env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
+    border-top: 1px solid var(--line-decor);
+    background: var(--m-bar-bg);
+    backdrop-filter: blur(var(--m-bar-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--m-bar-blur)) saturate(160%);
+  }
+
+  .mobile-nav > *,
+  .dock-tool {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: var(--m-tabbar-h);
+    padding: 4px 0 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--text-micro);
+    font-weight: var(--weight-medium);
+    line-height: 1.2;
+    cursor: pointer;
+    transition: color var(--dur-1) var(--ease-standard);
+  }
+
+  .mobile-nav > * svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* M3 选中指示器：图标背后的胶囊，不是整格变色 */
+  .mobile-nav > *::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 56px;
+    height: 30px;
+    margin-left: -28px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-100);
+    opacity: 0;
+    transform: scaleX(0.5);
+    transition: transform var(--dur-2) var(--ease-spring), opacity var(--dur-1) var(--ease-standard);
+  }
+
+  .mobile-nav > [aria-current='page'],
+  .mobile-nav > .active {
+    color: var(--accent-700);
+    font-weight: var(--weight-semibold);
+  }
+
+  .mobile-nav > [aria-current='page']::before,
+  .mobile-nav > .active::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  .mobile-nav > *:active {
+    transform: scale(0.94);
+    transition-duration: 0s;
+  }
+
+  .mobile-nav .dock-tool[aria-expanded='true'] {
+    color: var(--accent-700);
+  }
+
+  .mobile-nav .dock-tool[aria-expanded='true']::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* 做题 / 考试页：只保留一条底部操作条，避免两条栏抢空间 */
+  body:has(.focus-dock) .mobile-nav,
+  body:has(.action-dock) .mobile-nav {
+    display: none;
+  }
+
+  body:has(.focus-dock) .workspace,
+  body:has(.action-dock) .workspace {
+    padding-bottom: 0;
+  }
+}
+
+/* ============================================================
+   05 列表与表格：≥3 列一律转卡片
+   ============================================================ */
+@media (max-width: 767px) {
+  .table-wrap {
+    overflow-x: visible;
+  }
+
+  /* 页面容器已有 16 的 gutter，卡片不要再叠一层，否则卡片比标题缩进 32 */
+  .table-wrap.is-stacked {
+    padding: 0 0 var(--space-2);
+  }
+
+  /* 面板里装着一串卡片，外框就成了"卡片套卡片"（规范 7.2 不做的事）。
+     拆掉外框，让工具栏直接落在页面上、行卡片直接站在页面上；
+     空状态与有结果两种状态用同一套骨架，不因为有没有数据而换一个画框。 */
+  .panel.library,
+  .panel:has(.table-wrap.is-stacked) {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .is-stacked .stack-table,
+  .is-stacked .stack-table tbody,
+  .is-stacked .stack-table tr,
+  .is-stacked .stack-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .is-stacked .stack-table thead {
+    display: none;
+  }
+
+  .is-stacked .stack-table tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-bottom: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line-decor);
+    border-radius: var(--radius-card);
+    background: var(--bg-elevated);
+  }
+
+  .is-stacked .stack-table tr:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 选中：只变描边与底，不用深色块，卡片之间仍可比较 */
+  .is-stacked .stack-table tr:has(input:checked) {
+    border-color: var(--accent-200);
+    background: var(--accent-50);
+  }
+
+  .is-stacked .stack-table td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  /* 主内容占满一行；题干最多两行，列表才扫得动 */
+  .is-stacked .stack-table .stack-main {
+    order: -1;
+    flex: 1 1 100%;
+    min-width: 0;
+    padding-bottom: var(--space-1);
+  }
+
+  .is-stacked .stack-table .stack-main > :first-child {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .is-stacked .stack-table .stack-main .question-title,
+  .is-stacked .stack-table .stack-main .text-btn {
+    font-size: var(--text-body);
+    line-height: var(--leading-heading);
+  }
+
+  /* 整张卡片就是题干的可点区域：一行字只有 22 高，当靶子太窄。
+     伪元素铺满卡片（tr 已是 relative），操作行与勾选再抬到它上面。 */
+  .is-stacked .stack-table .stack-main .question-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+  }
+
+  .is-stacked .stack-table .stack-main small {
+    display: inline;
+  }
+
+  /* 元信息不再"标签左、值右"两列对齐，改成可自动换行的弱化短句。
+     必须排除勾选列与操作列：它们同样带 data-label，会被这条规则抢走宽度
+     （flex: 0 0 auto + width: auto），操作行就会缩成一小块而不是独占一行。 */
+  .is-stacked .stack-table td[data-label]:not(.select-col):not(.stack-actions) {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    width: auto;
+    max-width: 100%;
+    color: var(--text-body);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  .is-stacked .stack-table td[data-label]:not(.select-col):not(.stack-actions)::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text-disabled);
+    font-size: var(--text-micro);
+  }
+
+  /* 操作列的"操作"两字没有信息量，只留按钮 */
+  .is-stacked .stack-table .stack-actions::before {
+    content: none;
+    display: none;
+  }
+
+  /* 操作行独占一行：与内容用一条细线分开，右对齐，按钮各自 44 */
+  .is-stacked .stack-table .stack-actions {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line-decor);
+  }
+
+  .is-stacked .stack-table .stack-actions .row-actions {
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  /* 勾选不占行：绝对定位在卡片右上角的 44 × 44 热区里 */
+  .is-stacked .stack-table .select-col {
+    position: absolute;
+    z-index: 1;
+    top: 2px;
+    right: 2px;
+    display: grid;
+    place-items: center;
+    width: var(--m-touch);
+    height: var(--m-touch);
+    margin: 0;
+    padding: 0;
+  }
+
+  .is-stacked .stack-table .select-col::before {
+    content: none;
+    display: none;
+  }
+
+  /* 复选框本体 22，热区交给整块 label：点方框周围也算点中 */
+  .is-stacked .stack-table .select-col .select-hit {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* 题干右侧留出让位，避免文字钻到勾选框下 */
+  .is-stacked .stack-table tr:has(.select-col) .stack-main {
+    padding-right: var(--space-8);
+  }
+
+  .is-stacked .stack-table .select-col input {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+    min-height: 22px;
+    margin: 0;
+  }
+
+  /* 卡片里的行内控件也不低于 44：40 是上限阈值，不是目标 */
+  .is-stacked .stack-table select {
+    width: 100%;
+    min-height: var(--m-touch);
+    font-size: var(--text-sm);
+  }
+
+  /* 带下拉的卡片（用户管理）：用户名与角色同排，别让一个下拉独占一行 */
+  .is-stacked .stack-table tr:has(select) .stack-main {
+    flex: 0 1 auto;
+  }
+
+  .is-stacked .stack-table td[data-label]:not(.select-col):has(select) {
+    flex: 0 0 112px;
+  }
+
+  .is-stacked .stack-table td[data-label]:not(.select-col):has(select)::before {
+    content: none;
+    display: none;
+  }
+
+  .is-stacked .stack-table .button.small {
+    min-height: var(--control-h-sm);
+  }
+
+  .question-table th,
+  .question-table td,
+  .history-table th,
+  .history-table td {
+    padding: 10px var(--space-3);
+  }
+
+  /* 分页：一排 32 的页码在拇指下点不准，改成「上一页 / 第 n 页共 m 页 / 下一页」 */
+  .pagination {
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-4) 0 var(--space-2);
+    border-top: 0;
+  }
+
+  .pagination .page-numbers {
+    display: none;
+  }
+
+  .pagination .page-indicator {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .pagination .page-prev,
+  .pagination .page-next {
+    flex: 0 0 auto;
+    min-width: 84px;
+    height: var(--m-touch);
+  }
+}
+
+/* ============================================================
+   06 触摸目标：44 是下限，不是建议
+   ============================================================ */
+@media (max-width: 767px) {
+  .icon-button {
+    width: var(--m-touch);
+    height: var(--m-touch);
+    border-radius: var(--radius-btn);
+  }
+
+  /* 行内动作图标同样不给"半热区"：44 是这一层的下限 */
+  .row-actions .icon-button {
+    width: var(--m-touch);
+    height: var(--m-touch);
+  }
+
+  .text-btn,
+  .text-button {
+    min-height: var(--m-touch);
+    white-space: normal;
+  }
+
+  .subtle-link {
+    min-height: var(--m-touch);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+    min-height: 20px;
+  }
+
+  /* 复选框/单选框的本体 20，热区补到 44：包一层 label 时生效 */
+  .answer-option input,
+  .check-row input {
+    position: relative;
+  }
+
+  .answer-option input::after,
+  .check-row input::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+
+  /* 表单：16px 是 iOS 不缩放页面的硬门槛 */
+  input,
+  select,
+  textarea {
+    font-size: var(--text-body-lg);
+  }
+
+  .import-textarea {
+    font-size: var(--text-body-lg);
+    line-height: 1.65;
+  }
+
+  label {
+    font-size: var(--text-sm);
+  }
+
+  /* 搜索框整体 48（输入框本身撑满，不单独定高） */
+  .search-field {
+    height: var(--control-h);
+  }
+
+  .search-field input {
+    height: 100%;
+  }
+
+  /* 分段控件与可展开摘要：视觉高度可以小，热区必须是 44 */
+  .section-heading .tabs .tab {
+    min-height: var(--m-touch);
+    padding: 0 var(--space-1);
+  }
+
+  .feedback-box > summary,
+  details > summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--m-touch);
+  }
+
+  /* 答题卡：44 的方格，自动填满一行，不再固定 36 */
+  .sheet-grid {
+    grid-template-columns: repeat(auto-fill, minmax(var(--m-touch), 1fr));
+    gap: var(--space-2);
+  }
+
+  .sheet-cell {
+    width: auto;
+    height: var(--m-touch);
+  }
+
+  /* 题型/难度这类短标签在手机上抬到 12：11 只留给全大写小标与标签栏 */
+  .pill,
+  .tag {
+    font-size: var(--text-xs);
+  }
+
+  /* 监督码旁的"复制"原先只有 26 高（被桌面档覆盖），这里补回热区与字号 */
+  .user-code .text-btn {
+    min-height: var(--m-touch);
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
+  }
+
+  /* 计数与数字也是信息，不该掉到 11 以下 */
+  .tab > span,
+  .nav-count {
+    font-size: var(--text-xs);
+  }
+}
+
+/* ============================================================
+   07 题库：一行工具条 + 可折叠筛选
+   ============================================================ */
+@media (max-width: 767px) {
+  /* 工具条分两行：三格等分标签占满第一行，管理动作收到第二行右侧。
+     这样"错题集"不会被导入/导出挤掉，也不必横滑去找第三个集合。 */
+  .library-top {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: 0 var(--space-3) var(--space-1);
+    gap: 0;
+  }
+
+  .tabs {
+    flex: 1 1 100%;
+    min-width: 0;
+    gap: 0;
+    width: auto;
+    margin-bottom: 0;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: var(--m-touch);
+    font-size: var(--text-sm);
+  }
+
+  .library-top .csv-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: var(--space-1) 0 var(--space-2);
+  }
+
+  .library-top .csv-actions .button {
+    min-height: var(--control-h-sm);
+    padding: 0 10px;
+    font-size: var(--text-sm);
+  }
+
+  .filters {
+    padding: var(--space-2) var(--space-4) var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .search-field {
+    flex: 1 1 100%;
+  }
+
+  .filter-details {
+    flex: 1 1 100%;
+  }
+
+  .filter-details > summary,
+  .bank-summary > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--m-touch);
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .filter-details > summary::after,
+  .bank-summary > summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin-right: 4px;
+    border-right: 1.5px solid var(--ink-400);
+    border-bottom: 1.5px solid var(--ink-400);
+    transform: rotate(45deg);
+    transition: transform var(--dur-2) var(--ease-standard);
+  }
+
+  .filter-details[open] > summary::after,
+  .bank-summary[open] > summary::after {
+    transform: rotate(-135deg);
+  }
+
+  .filter-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    width: 100%;
+    padding-top: var(--space-2);
+  }
+
+  .filter-fields select,
+  .filter-fields .button {
+    width: 100%;
+    min-height: var(--control-h-sm);
+  }
+
+  .bank-summary {
+    margin-bottom: var(--space-3);
+  }
+
+  .bank-summary > summary {
+    display: flex;
+    padding: 0 var(--space-1);
+  }
+
+  .bank-intro {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: var(--space-3);
+  }
+
+  .inventory {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .inventory-breakdown {
+    width: 100%;
+    padding-left: 0;
+    padding-top: var(--space-3);
+    border-left: 0;
+    border-top: 1px solid var(--line-decor);
+  }
+
+  .quick-practice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .quick-practice p {
+    display: none;
+  }
+}
+
+/* ============================================================
+   08 概览：统计、卡片、模式入口
+   ============================================================ */
+@media (max-width: 767px) {
+  .stats-grid,
+  .stats-grid.three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .stat {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-card);
+  }
+
+  .stat .big-number,
+  .big-number,
+  .big-number.small-value {
+    font-size: var(--text-h1);
+  }
+
+  .stats-grid .stat .quiet {
+    display: none;
+  }
+
+  .mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-4) 0;
+  }
+
+  .mode-card {
+    padding: var(--space-4);
+    border-radius: var(--radius-card);
+  }
+
+  .mode-card > svg:last-child {
+    display: none;
+  }
+
+  .mode-card.review-card {
+    flex-wrap: wrap;
+    padding: var(--space-4);
+  }
+
+  .mode-card.review-card .module-filter {
+    flex: 1 1 100%;
+    margin-left: 0;
+    order: 3;
+  }
+
+  .module-select {
+    width: 100%;
+    min-height: var(--control-h);
+  }
+
+  /* 浮层里的每一行都是拇指目标：26 高的行点不准，也给不出按下反馈 */
+  .module-option {
+    min-height: var(--m-touch);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .module-option input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* 最多占六成屏高，剩下的交给列表本体滚动，别把浮层顶出屏幕 */
+  .module-list-body {
+    max-height: min(60dvh, 320px);
+  }
+
+  .module-list-foot .text-btn {
+    min-height: var(--m-touch);
+  }
+
+  .review-count {
+    margin-left: auto;
+  }
+
+  .score-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .archive-row {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .archive-metrics {
+    width: 100%;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .archive-metrics > span {
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .archive-row > svg {
+    display: none;
+  }
+
+  .archive-main small {
+    white-space: normal;
+  }
+
+  /* 模块/难度回顾：名称与统计纵向排列，长模块名不再把百分比挤到右侧 */
+  .stat-row > div {
+    display: block;
+    margin-bottom: var(--space-1);
+  }
+
+  .stat-row > div strong {
+    display: block;
+    line-height: var(--leading-heading);
+  }
+
+  .stat-row > div .quiet {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--text-xs);
+  }
+
+  .stat-row progress {
+    margin-top: 0;
+  }
+}
+
+/* ============================================================
+   09 练习与考试
+   ============================================================ */
+@media (max-width: 767px) {
+  .session-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answer-sheet {
+    display: none;
+  }
+
+  .question-card {
+    padding: var(--space-4);
+    border-radius: var(--radius-panel);
+  }
+
+  .question-card-top {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .question-card-top > .actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    gap: var(--space-2);
+  }
+
+  .question-stem {
+    margin-bottom: var(--space-4);
+    font-size: var(--text-stem);
+    line-height: var(--leading-stem);
+  }
+
+  .answer-options {
+    gap: var(--space-2);
+  }
+
+  /* 选项：56 高起步，字母块与文字基线对齐，拇指不用瞄准 */
+  .answer-option {
+    min-height: 56px;
+    padding: 14px 16px;
+    border-radius: var(--radius-btn);
+    font-size: var(--text-body-lg);
+    line-height: 1.5;
+  }
+
+  .answer-option .option-letter {
+    width: 26px;
+    height: 26px;
+    font-size: var(--text-sm);
+  }
+
+  .feedback {
+    padding: var(--space-4);
+  }
+
+  .exam-toolbar {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + var(--m-appbar-h));
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-card);
+    /* 吸顶时不透出下面的选项文字：材质让位给可读性 */
+    background: var(--bg-elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: var(--shadow-1);
+  }
+
+  .timer {
+    font-size: var(--text-h3);
+  }
+
+  .exam-submit {
+    display: none;
+  }
+
+  /* 底部操作条：与标签栏同高，主按钮 48 */
+  .focus-dock,
+  .action-dock {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-2);
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-dock);
+    padding: 8px max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    border-top: 1px solid var(--line-decor);
+    background: var(--m-bar-bg);
+    backdrop-filter: blur(var(--m-bar-blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--m-bar-blur)) saturate(160%);
+  }
+
+  .focus-dock .button.primary,
+  .action-dock .button.primary {
+    flex: 1;
+    min-height: var(--control-h);
+  }
+
+  .focus-dock .dock-tool {
+    flex: 0 0 64px;
+    min-height: var(--control-h);
+  }
+
+  .action-dock .dock-tool {
+    flex: 0 0 84px;
+    flex-direction: row;
+    gap: 6px;
+    border: 1px solid var(--line-container);
+    background: var(--bg-elevated);
+    font-size: var(--text-xs);
+  }
+
+  .action-dock .dock-tool strong {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 底部操作条压在手势区上时，内容仍要能滚到最后一行 */
+  .focus-page,
+  .exam-page {
+    padding-bottom: calc(var(--m-tabbar-h) + env(safe-area-inset-bottom) + var(--space-10));
+  }
+}
+
+/* ============================================================
+   10 表单与后台
+   ============================================================ */
+@media (max-width: 767px) {
+  .form-grid,
+  .form-grid.three,
+  .form-row,
+  .form-row.three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .option-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+  }
+
+  /* 这三个都在 .page 里面，.page 已经有 16 的 gutter，不再叠一层 */
+  .bulk-bar {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .two-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notice-inset {
+    margin: 0 0 var(--space-3);
+  }
+
+  .row-inset {
+    padding: 0 0 var(--space-4);
+  }
+
+  .login-brand {
+    display: inline-flex;
+  }
+
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-story {
+    display: none;
+  }
+
+  .login-form-wrap {
+    padding: var(--space-6) var(--m-gutter)
+      calc(var(--space-10) + env(safe-area-inset-bottom));
+  }
+
+  .login-form-wrap h2 {
+    font-size: var(--text-h2);
+  }
+
+  /* 导入页的三个动作：两列等宽，第三个单独占左格，不再挤成三行 */
+  .import-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .import-actions > .button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
+/* ============================================================
+   11 浮层：底部弹层占满宽度，顶部圆角 + 把手
+   ============================================================ */
+@media (max-width: 767px) {
+  .bottom-sheet {
+    width: 100%;
+    max-height: var(--m-sheet-max);
+    padding: var(--space-2) var(--space-4)
+      calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .bottom-sheet::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 6px auto var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--ink-200);
+  }
+
+  .bottom-sheet > h3:first-of-type {
+    margin-top: 0;
+  }
+
+  /* 抽屉：从左侧推入，宽度不超过 320，右侧留出可见的遮罩 */
+  .sidebar {
+    width: min(320px, 86vw);
+    padding-top: calc(var(--space-5) + env(safe-area-inset-top));
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  .sidebar-close {
+    width: var(--m-touch);
+    height: var(--m-touch);
+  }
+}
+
+/* ============================================================
+   12 极端尺寸与横屏
+   ============================================================ */
+@media (max-width: 359px) {
+  .mode-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats-grid,
+  .stats-grid.three {
+    gap: 6px;
+  }
+
+  /* 320 下标签栏不缩字号：2 个字在 64 一格里有富余，11 是下限 */
+  .mobile-nav > *::before {
+    width: 48px;
+    margin-left: -24px;
+  }
+}
+
+/* 横屏：可滚动区变矮，把纵向留白收到最小，标签栏不动 */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+  .page {
+    padding-top: var(--space-2);
+  }
+
+  .page-heading {
+    margin-bottom: var(--space-3);
+  }
+
+  .m-appbar {
+    height: 44px;
+  }
+
+  .question-stem {
+    font-size: var(--text-body-lg);
+  }
+
+  .answer-option {
+    min-height: 48px;
+  }
+}
+
+/* ============================================================
+   12 题面富文本：缩略图与公式（规范：docs/rich-text-visual-spec.html）
+   ============================================================ */
+@media (max-width: 767px) {
+  .media-thumb {
+    margin: var(--space-4) 0;
+  }
+
+  .media-frame {
+    max-width: 100%;
+  }
+
+  /* 手机上限收到 160：一屏至少要容下题干 + 图 + 两三个选项 */
+  .media-frame img {
+    max-height: 160px;
+  }
+
+  .media-fallback {
+    min-height: 80px;
+  }
+
+  .media-viewer-img {
+    padding: 64px 0;
+  }
+
+  /* 触摸下限 44px：插入按钮是高频操作，不跟着 .small 缩到 40 */
+  .rich-toolbar .button {
+    min-height: var(--m-touch);
+  }
+
+  .option-preview {
+    margin-bottom: var(--space-4);
+  }
+}

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EasyTrain</string>
+    <string name="title_activity_main">EasyTrain</string>
+    <string name="package_name">icu.imoyuuz.easytrain</string>
+    <string name="custom_url_scheme">icu.imoyuuz.easytrain</string>
+    <!-- 自动更新清单：由 mobile/scripts/release-apk.ps1 在每次发版时生成并随静态资源上传 -->
+    <!-- 发布前替换为你自己的站点域名 -->
+    <string name="update_manifest_url" translatable="false">https://example.com/download/app-latest.json</string>
+</resources>

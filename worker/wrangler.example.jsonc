@@ -1,0 +1,40 @@
+// ---------------------------------------------------------------------------
+// Worker 配置模板。资源名、D1 库名与 ID 都是部署方的私有信息，不入仓库。
+//
+//   npm run config:init -w worker     # 复制成 wrangler.jsonc（已在 .gitignore）
+//
+// 然后按部署方实际情况填写 <...> 占位符：Worker 名、D1 库名、D1 ID。
+// 自定义域在 Cloudflare 控制台（Workers → 你的 Worker → Settings → Domains & Routes）
+// 里绑定，同样不写进仓库。
+// 邀请码可用 wrangler secret put INVITE_CODE_SECRET 单独配置长期密钥。
+// 在发码前设置，改用新密钥会使此前生成的码无法匹配。
+// ---------------------------------------------------------------------------
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "<your-worker-name>",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // 只有 /api/* 进 Worker，其余由 Static Assets 直接分发（含 SPA fallback）
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_VERSION": "0.2.1"
+  },
+  // 可选：接入已有 R2 桶时取消注释并填写桶名。无需配置 R2/S3 访问密钥。
+  // "r2_buckets": [
+  //   { "binding": "MEDIA_BUCKET", "bucket_name": "your-existing-r2-bucket" }
+  // ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "<your-d1-database-name>",
+      "database_id": "<your-d1-database-id>"
+    }
+  ]
+}

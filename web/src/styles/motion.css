@@ -1,0 +1,172 @@
+/*
+ * 动效层：只放"系统"，不放组件外观。
+ *
+ * 三层分工：
+ *   tokens.css  数值（时长 / 曲线 / 位移）
+ *   motion.css  关键帧、入场工具类、降级开关 —— 本文件
+ *   app.css     组件自己的 transition，写在它服务的那个属性旁边
+ *
+ * 关键帧一律用「只写 from」的写法：终点取元素当前的计算值，
+ * 这样同一套关键帧能适配任何尺寸、任何已有 transform 的元素，
+ * 也不会在动画结束时把属性锁死成某个字面量。
+ */
+
+/* ---------------- 关键帧 ---------------- */
+
+/* 淡入：所有入场的最小公共部分，单独一条便于和位移错开时长 */
+@keyframes m-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 上浮：8px，面板级 */
+@keyframes m-rise-in {
+  from {
+    transform: translateY(var(--move-2));
+  }
+}
+
+/* 微浮：4px，贴在已有内容下方的提示、结论 */
+@keyframes m-rise-sm-in {
+  from {
+    transform: translateY(var(--move-1));
+  }
+}
+
+/* 弹出：给浮层用，起点略靠上并缩到 96%，读作"从触发器里长出来" */
+@keyframes m-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--move-1) * -1)) scale(0.96);
+  }
+}
+
+/* 从屏幕下缘推入：底部弹层 */
+@keyframes m-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* 确认：选中、判对时的小徽标，回弹幅度 6% */
+@keyframes m-check-in {
+  from {
+    transform: scale(0.72);
+  }
+}
+
+/* 骨架流光：位移只在背景层，不碰布局 */
+@keyframes m-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------------- 入场工具类 ----------------
+   只给"整块出现"的元素用。列表项不要逐个套，一次只动一个东西。 */
+
+.enter-fade {
+  animation: m-fade-in var(--dur-2) var(--ease-standard) both;
+}
+
+.enter-rise {
+  animation: m-fade-in var(--dur-2) var(--ease-standard) both,
+    m-rise-in var(--dur-3) var(--ease-decelerate) both;
+}
+
+.enter-pop {
+  animation: m-pop-in var(--dur-2) var(--ease-decelerate) both;
+}
+
+/* ---------------- 涟漪（Material touch ripple） ----------------
+   JS 只负责在指针位置插一个 <span class="ripple">，
+   扩散与淡出全部交给合成层动画。
+   颜色取 currentColor：主按钮上是白波，浅色行上是墨波，不用逐个组件配色。 */
+
+@keyframes m-ripple {
+  from {
+    transform: scale(0);
+    opacity: var(--ripple-opacity);
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.ripple {
+  position: absolute;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: m-ripple var(--ripple-dur) var(--ease-standard) forwards;
+}
+
+/* 涟漪宿主必须裁剪，否则圆形波纹会溢出圆角。
+   不放在 .mode-card 上：复习卡里嵌着模块弹层，overflow:hidden 会把它切掉。 */
+.button,
+.icon-button,
+.tab,
+.page-btn,
+.sheet-cell,
+.route-row,
+.archive-row,
+.answer-option,
+.module-option,
+.dock-tool {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---------------- 亚克力（Fluent acrylic） ----------------
+   只在浏览器真的支持 backdrop-filter 时才半透明；
+   否则保持组件自己的不透明底色，避免"透出下面的字"。 */
+
+@supports ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .acrylic {
+    background: var(--acrylic);
+    -webkit-backdrop-filter: blur(var(--acrylic-blur)) saturate(1.5);
+    backdrop-filter: blur(var(--acrylic-blur)) saturate(1.5);
+  }
+}
+
+/* ---------------- 整页入场 ----------------
+   换页时只动版心，外壳（侧栏、顶栏、dock）保持不动：
+   这是"内容换了"而不是"整个应用重启了"。 */
+
+.page,
+.login-page {
+  animation: m-fade-in var(--dur-2) var(--ease-standard) both,
+    m-rise-in var(--dur-3) var(--ease-decelerate) both;
+}
+
+/* ---------------- 降级 ----------------
+   系统里只允许有这一处 prefers-reduced-motion 判断，组件不得各自实现。
+   1ms 而不是 0：保留 animationend / transitionend 事件，
+   依赖事件推进的逻辑不会因为动画被彻底拿掉而卡死。 */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* 循环动画没有"终点"可跳，直接停掉并给静态底色 */
+  .skeleton-page,
+  .skeleton-list div {
+    animation: none !important;
+    background: var(--ink-100);
+  }
+}

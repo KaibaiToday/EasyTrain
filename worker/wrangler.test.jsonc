@@ -1,0 +1,30 @@
+// ---------------------------------------------------------------------------
+// 单元测试专用配置：只用假名字，让 `npm test` 不依赖任何真实资源。
+// vitest.config.ts 指向这个文件；部署仍然读本地未入库的 wrangler.jsonc。
+// ---------------------------------------------------------------------------
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "easytrain-test",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "APP_VERSION": "test"
+  },
+  "r2_buckets": [
+    { "binding": "MEDIA_BUCKET", "bucket_name": "easytrain-media-test" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "easytrain-test",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EasyTrain 移动端视觉规范 v1.0</title>
+<style>
+  :root {
+    --ink-25: #FAFBFC;
+    --ink-50: #F4F6F8;
+    --ink-100: #EDF0F3;
+    --ink-150: #E4E8ED;
+    --ink-200: #D8DEE5;
+    --ink-300: #C2C9D2;
+    --ink-400: #9AA3AE;
+    --ink-500: #7C8591;
+    --ink-600: #5F6873;
+    --ink-700: #414852;
+    --ink-800: #2A2F36;
+    --ink-900: #16191D;
+
+    --accent-50: #EDF2FE;
+    --accent-100: #DCE6FD;
+    --accent-200: #B8CCF9;
+    --accent-600: #1F5AE5;
+    --accent-700: #1746B8;
+
+    --success-50: #E9F6F0;
+    --success-600: #17805C;
+    --success-700: #0F6347;
+    --danger-50: #FCEFEC;
+    --danger-600: #C0392B;
+    --danger-700: #98291E;
+    --warn-50: #FDF6E3;
+    --warn-600: #9A6700;
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans SC", system-ui, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", "Cascadia Mono", ui-monospace, "Menlo", "Consolas", monospace;
+
+    --line: var(--ink-150);
+    --surface: #FFFFFF;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--ink-25);
+    color: var(--ink-900);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+
+  /* ---------- 目录 ---------- */
+  .toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    padding: 32px 20px 40px;
+  }
+  .toc-brand { font-size: 13px; letter-spacing: .04em; font-weight: 600; }
+  .toc-brand span {
+    display: block;
+    font-weight: 400;
+    font-size: 10px;
+    letter-spacing: .2em;
+    color: var(--ink-500);
+    margin-top: 2px;
+  }
+  .toc-ver {
+    display: inline-block;
+    margin: 14px 0 22px;
+    font-size: 11px;
+    color: var(--ink-600);
+    background: var(--ink-50);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+  .toc a {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: var(--ink-700);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .toc a:hover { background: var(--ink-50); color: var(--ink-900); }
+  .toc a b {
+    font-weight: 500;
+    font-size: 11px;
+    color: var(--ink-400);
+    font-variant-numeric: tabular-nums;
+    line-height: 21px;
+  }
+  .toc-foot {
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--ink-500);
+    line-height: 1.9;
+  }
+
+  /* ---------- 正文 ---------- */
+  main { min-width: 0; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 48px 120px; }
+
+  header.cover { padding: 88px 0 56px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .kicker {
+    font-size: 11px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    margin: 0 0 18px;
+  }
+  h1 {
+    font-size: 46px;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin: 0 0 20px;
+    font-weight: 600;
+  }
+  .sub { font-size: 18px; line-height: 1.7; color: var(--ink-600); max-width: 34em; margin: 0; }
+  .meta-table {
+    margin-top: 34px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .meta-table div { background: var(--surface); padding: 12px 14px; }
+  .meta-table dt { font-size: 11px; color: var(--ink-500); margin: 0 0 2px; }
+  .meta-table dd { margin: 0; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  section { padding-top: 64px; }
+  h2 {
+    font-size: 13px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    font-weight: 600;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 em { font-style: normal; color: var(--accent-600); font-variant-numeric: tabular-nums; }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  h3 { font-size: 26px; line-height: 1.3; letter-spacing: -0.015em; margin: 0 0 14px; font-weight: 600; }
+  h4 {
+    font-size: 15px;
+    margin: 40px 0 12px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    padding-left: 12px;
+    border-left: 2px solid var(--ink-900);
+  }
+  h5 { font-size: 13px; letter-spacing: .04em; margin: 26px 0 8px; font-weight: 600; color: var(--ink-700); }
+  p { margin: 0 0 14px; color: var(--ink-800); }
+  .lead { font-size: 17px; color: var(--ink-700); max-width: 36em; }
+  ul, ol { margin: 0 0 16px; padding-left: 20px; color: var(--ink-800); }
+  li { margin-bottom: 6px; }
+  li::marker { color: var(--ink-400); }
+  strong { font-weight: 600; color: var(--ink-900); }
+  code {
+    font-family: var(--font-mono);
+    font-size: .88em;
+    background: var(--ink-50);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--ink-800);
+    white-space: nowrap;
+  }
+  a { color: var(--accent-600); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 14px 0 20px; }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    padding-bottom: 8px;
+  }
+  th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--ink-300);
+    white-space: nowrap;
+  }
+  td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-800); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 12px; }
+  td code { font-size: 12px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .rule {
+    display: grid;
+    grid-template-columns: 2.4em 1fr;
+    gap: 12px;
+    padding: 14px 16px;
+    border-left: 2px solid var(--ink-300);
+    background: var(--ink-50);
+    border-radius: 0 8px 8px 0;
+    margin: 18px 0;
+    font-size: 14px;
+  }
+  .rule p:last-child { margin: 0; }
+  .rule .mark { font-weight: 600; color: var(--ink-500); line-height: 1.6; white-space: nowrap; }
+  .rule.do { border-left-color: var(--success-600); background: var(--success-50); }
+  .rule.do .mark { color: var(--success-700); }
+  .rule.dont { border-left-color: var(--danger-600); background: var(--danger-50); }
+  .rule.dont .mark { color: var(--danger-700); }
+  .rule.must { border-left-color: var(--accent-600); background: var(--accent-50); }
+  .rule.must .mark { color: var(--accent-700); }
+
+  .tag-must, .tag-should, .tag-may {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    vertical-align: 1px;
+    margin-right: 6px;
+  }
+  .tag-must { background: var(--ink-900); color: #fff; }
+  .tag-should { background: var(--ink-100); color: var(--ink-700); border: 1px solid var(--line); }
+  .tag-may { background: transparent; color: var(--ink-500); border: 1px dashed var(--ink-300); }
+
+  /* ---------- 原则卡 ---------- */
+  .principles { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 22px 0; }
+  .principle { background: #fff; padding: 20px 22px; display: grid; grid-template-columns: 30px 1fr; gap: 14px; }
+  .principle b { font-size: 12px; color: var(--accent-600); font-variant-numeric: tabular-nums; line-height: 1.9; }
+  .principle h5 { margin: 0 0 4px; font-size: 15px; color: var(--ink-900); letter-spacing: 0; }
+  .principle p { margin: 0; font-size: 13.5px; color: var(--ink-600); line-height: 1.7; }
+
+  /* ---------- 设备示意 ---------- */
+  .devices { display: flex; gap: 22px; align-items: flex-end; margin: 24px 0 12px; flex-wrap: wrap; }
+  .device-wrap { text-align: center; }
+  .device {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1.5px solid var(--ink-300);
+    border-radius: 22px;
+    box-shadow: 0 10px 24px -14px rgba(16,19,23,.3);
+    overflow: hidden;
+  }
+  .device::before {
+    content: "";
+    position: absolute;
+    top: 6px; left: 50%;
+    width: 32px; height: 4px;
+    margin-left: -16px;
+    border-radius: 999px;
+    background: var(--ink-200);
+  }
+  .device .d-body { flex: 1; overflow: hidden; padding: 16px 10px 0; display: grid; gap: 6px; align-content: start; }
+  .device .d-line { height: 7px; border-radius: 4px; background: var(--ink-100); }
+  .device .d-line.short { width: 56%; }
+  .device .d-line.mid { width: 78%; }
+  .device .d-block { height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--ink-25); }
+  .device .d-tab { margin-top: auto; height: 22px; border-top: 1px solid var(--line); display: flex; }
+  .device .d-tab i { flex: 1; margin: 5px 6px; border-radius: 4px; background: var(--ink-100); }
+  .device .d-tab i:first-child { background: var(--accent-100); }
+  .device-label { margin-top: 10px; font-size: 11px; color: var(--ink-500); line-height: 1.6; }
+  .device-label b { display: block; color: var(--ink-800); font-size: 12px; font-weight: 600; }
+
+  /* ---------- 手机外壳（组件演示） ---------- */
+  .mock-phone {
+    width: 300px;
+    border: 1px solid var(--ink-300);
+    border-radius: 26px;
+    background: var(--ink-25);
+    padding: 8px;
+    box-shadow: 0 16px 40px -24px rgba(16,19,23,.35);
+  }
+  .mock-screen {
+    position: relative;
+    height: 430px;
+    border-radius: 18px;
+    background: var(--ink-25);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .mock-bar {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    height: 52px;
+    padding: 0 8px;
+    background: rgba(255,255,255,.94);
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+  .mock-bar .back { display: grid; place-items: center; width: 44px; height: 44px; }
+  .mock-bar .back::before {
+    content: "";
+    width: 9px; height: 9px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    margin-left: 3px;
+  }
+  .mock-body { flex: 1; overflow: hidden; padding: 12px 16px; display: grid; gap: 8px; align-content: start; }
+  .mock-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 6px;
+  }
+  .mock-card .t { font-size: 13px; line-height: 1.45; color: var(--ink-900); }
+  .mock-card .m { font-size: 11px; color: var(--ink-500); }
+  .mock-card .a { display: flex; justify-content: flex-end; gap: 14px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-600); }
+  .mock-tab {
+    display: flex;
+    height: 56px;
+    border-top: 1px solid var(--line);
+    background: rgba(255,255,255,.94);
+    padding-bottom: 4px;
+  }
+  .mock-tab span {
+    position: relative;
+    flex: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: var(--ink-600);
+  }
+  .mock-tab span.on { color: var(--accent-700); font-weight: 600; }
+  .mock-tab span.on::before {
+    content: "";
+    position: absolute;
+    top: 4px; left: 50%;
+    width: 46px; height: 26px;
+    margin-left: -23px;
+    border-radius: 999px;
+    background: var(--accent-100);
+  }
+  .mock-tab svg { position: relative; }
+
+  /* ---------- 解剖标注 ---------- */
+  .anatomy { display: grid; grid-template-columns: 300px 1fr; gap: 28px; align-items: start; margin: 22px 0 8px; }
+  .anatomy-notes { display: grid; gap: 12px; font-size: 13px; }
+  .anatomy-notes div { display: grid; grid-template-columns: 46px 1fr; gap: 10px; }
+  .anatomy-notes b { font-family: var(--font-mono); font-size: 11px; color: var(--accent-700); padding-top: 2px; }
+  .anatomy-notes p { margin: 0; color: var(--ink-600); line-height: 1.65; }
+  .anatomy-notes strong { color: var(--ink-900); }
+
+  /* ---------- 触控热区 ---------- */
+  .thumb-map { display: grid; grid-template-columns: 240px 1fr; gap: 26px; align-items: center; margin: 20px 0; }
+  .thumb-legend { display: grid; gap: 10px; font-size: 13px; }
+  .thumb-legend div { display: grid; grid-template-columns: 12px 1fr; gap: 10px; align-items: start; }
+  .thumb-legend i { width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; }
+  .thumb-legend p { margin: 0; color: var(--ink-600); }
+  .thumb-legend b { color: var(--ink-900); }
+
+  /* ---------- 对照 ---------- */
+  .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 20px 0 8px; }
+  .compare-box { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .compare-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--ink-500);
+    border-bottom: 1px solid var(--line);
+  }
+  .compare-head b { font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--ink-800); }
+  .compare-body { padding: 14px; display: grid; gap: 8px; }
+  .bad { color: var(--danger-700); }
+  .good { color: var(--success-700); }
+
+  .stack-old { display: grid; gap: 2px; font-size: 11.5px; }
+  .stack-old .row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; border-bottom: 1px dashed var(--ink-100); }
+  .stack-old .row span:first-child { color: var(--ink-400); }
+  .stack-old .row span:last-child { color: var(--ink-700); text-align: right; }
+
+  /* ---------- 尺寸标尺 ---------- */
+  .bars { display: grid; gap: 6px; margin: 18px 0 20px; }
+  .bar-row { display: grid; grid-template-columns: 88px 1fr 52px; gap: 12px; align-items: center; font-size: 12px; }
+  .bar-row .track { height: 14px; border-radius: 3px; background: var(--ink-100); overflow: hidden; }
+  .bar-row .fill { height: 100%; background: var(--accent-200); border-radius: 3px; }
+  .bar-row .v { font-family: var(--font-mono); font-size: 11px; color: var(--ink-600); text-align: right; }
+
+  /* ---------- 清单 ---------- */
+  .checklist { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 20px 0; }
+  .check { background: #fff; display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; padding: 13px 16px; align-items: start; font-size: 13.5px; }
+  .check .box { width: 16px; height: 16px; border: 1.5px solid var(--ink-300); border-radius: 4px; margin-top: 3px; }
+  .check p { margin: 0; color: var(--ink-700); }
+  .check q { font-style: normal; color: var(--ink-500); font-size: 12px; font-family: var(--font-mono); white-space: nowrap; }
+
+  .footnote { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-500); }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 20px; }
+    .toc ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wrap { padding: 0 20px 80px; }
+    h1 { font-size: 32px; }
+    h3 { font-size: 21px; }
+    .meta-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .anatomy, .thumb-map { grid-template-columns: minmax(0, 1fr); }
+    .compare { grid-template-columns: minmax(0, 1fr); }
+    .mock-phone { width: 100%; max-width: 360px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" aria-label="目录">
+    <div class="toc-brand">EasyTrain<span>MOBILE SPEC</span></div>
+    <span class="toc-ver">v1.0 · 2026-10-29</span>
+    <ol>
+      <li><a href="#s0"><b>00</b>定位与继承</a></li>
+      <li><a href="#s1"><b>01</b>五条原则</a></li>
+      <li><a href="#s2"><b>02</b>断点与画布</a></li>
+      <li><a href="#s3"><b>03</b>空间与安全区</a></li>
+      <li><a href="#s4"><b>04</b>字号与行宽</a></li>
+      <li><a href="#s5"><b>05</b>触摸与拇指</a></li>
+      <li><a href="#s6"><b>06</b>顶栏与标签栏</a></li>
+      <li><a href="#s7"><b>07</b>列表与表格</a></li>
+      <li><a href="#s8"><b>08</b>表单与键盘</a></li>
+      <li><a href="#s9"><b>09</b>手势</a></li>
+      <li><a href="#s10"><b>10</b>弹层与浮层</a></li>
+      <li><a href="#s11"><b>11</b>反馈与状态</a></li>
+      <li><a href="#s12"><b>12</b>移动端动效</a></li>
+      <li><a href="#s13"><b>13</b>性能与可达性</a></li>
+      <li><a href="#s14"><b>14</b>验收清单</a></li>
+      <li><a href="#s15"><b>A</b>移动令牌附录</a></li>
+    </ol>
+    <div class="toc-foot">
+      规范性用语：<br />
+      <strong>必须</strong> = 阻断合并<br />
+      <strong>应当</strong> = 需说明理由<br />
+      <strong>可以</strong> = 建议
+    </div>
+  </nav>
+
+  <main>
+    <div class="wrap">
+      <header class="cover">
+        <p class="kicker">EasyTrain / MOBILE VISUAL SPECIFICATION</p>
+        <h1>一只手，一屏，一道题</h1>
+        <p class="sub">
+          手机不是缩小版的桌面。桌面的三栏在这里变成一条信息流，鼠标的悬停变成拇指的按压，
+          14 英寸的余白变成 16 像素的呼吸。这份规范定义手机上的画布、导航、列表、触摸与动效，
+          并给出可以直接落进 <code>mobile.css</code> 的数值。
+        </p>
+
+        <dl class="meta-table">
+          <div><dt>设计基准</dt><dd>390 × 844</dd></div>
+          <div><dt>验证尺寸</dt><dd>360 / 390 / 430</dd></div>
+          <div><dt>生效断点</dt><dd>≤ 767px</dd></div>
+          <div><dt>最小触摸</dt><dd>44 × 44px</dd></div>
+        </dl>
+      </header>
+
+      <!-- ================= 00 ================= -->
+      <section id="s0">
+        <h2><em>00</em> 定位与继承</h2>
+        <h3>继承桌面规范，重写"版式"这一层</h3>
+        <p class="lead">
+          色彩、字阶、圆角、阴影、图标、动效曲线全部继承
+          <a href="visual-design-spec.html">《EasyTrain 视觉设计规范 v1.1》</a>。
+          本文只重写那些"因屏幕尺寸而必须改变"的部分：画布与留白、导航结构、信息密度、
+          触摸目标、输入方式与手势。
+        </p>
+
+        <table>
+          <caption>两层规范的分工</caption>
+          <thead><tr><th>层</th><th>桌面（≥1024）</th><th>手机（≤767）</th></tr></thead>
+          <tbody>
+            <tr><td>色彩 / 字体家族</td><td colspan="2">完全一致，令牌同名同值</td></tr>
+            <tr><td>字阶</td><td>11 档，display 40</td><td>同 11 档，display 32、h1 24</td></tr>
+            <tr><td>导航</td><td>240px 固定侧栏 + 面包屑</td><td>52px 顶栏 + 56px 底部标签栏</td></tr>
+            <tr><td>内容宽</td><td>1000 / 1120 / 1360</td><td>通栏，左右 16</td></tr>
+            <tr><td>多列</td><td>1.5 : 1 两栏、3 列统计</td><td>一律单列；统计最多 2 × 2</td></tr>
+            <tr><td>表格</td><td>真表格，≥6 列</td><td>≥3 列转卡片</td></tr>
+            <tr><td>控件高</td><td>44 / 32 / 26</td><td>48 / 40 / 44（图标）</td></tr>
+            <tr><td>动效</td><td>100–400ms，位移 4–32</td><td>100–320ms，位移 4–24</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            手机端不新增颜色、不新增字号、不新增圆角档位。所有差异只能来自
+            <code>@media (max-width: 767px)</code> 内的令牌覆盖，组件里不得写
+            <code>@media</code> 断点值。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 01 ================= -->
+      <section id="s1">
+        <h2><em>01</em> 五条原则</h2>
+        <h3>先把"手"照顾好，再谈好不好看</h3>
+
+        <div class="principles">
+          <div class="principle">
+            <b>P1</b>
+            <div>
+              <h5>拇指优先</h5>
+              <p>主操作永远落在屏幕下半部。顶栏只放"返回"和"标题"，不放"提交""删除""购买"。</p>
+            </div>
+          </div>
+          <div class="principle">
+            <b>P2</b>
+            <div>
+              <h5>一屏一件事</h5>
+              <p>一个页面只回答一个问题。概览回答"今天练什么"，题库回答"有哪些题"，练习回答"这道题选什么"。</p>
+            </div>
+          </div>
+          <div class="principle">
+            <b>P3</b>
+            <div>
+              <h5>内容优先于容器</h5>
+              <p>能去掉的边框、能合并的卡片、能省略的分隔线都去掉。屏幕只有 360 宽，每一像素都要么是内容，要么是让内容可读的留白。</p>
+            </div>
+          </div>
+          <div class="principle">
+            <b>P4</b>
+            <div>
+              <h5>不靠缩小换空间</h5>
+              <p>字号、点击区、行高都不因"放不下"而缩。放不下就换布局：两列变一列、表格变卡片、文字变图标。</p>
+            </div>
+          </div>
+          <div class="principle">
+            <b>P5</b>
+            <div>
+              <h5>手感先于像素</h5>
+              <p>按压要有回弹，滚动要跟手，切页不要白屏。60fps 的粗糙比 4K 的卡顿更像原生。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule dont">
+          <span class="mark">反例</span>
+          <p>
+            把桌面 1120px 的内容按比例缩到 390：字号 9px、按钮 28 高、三栏挤成一条缝。
+            这是"响应式"，不是"移动端设计"。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 02 ================= -->
+      <section id="s2">
+        <h2><em>02</em> 断点与画布</h2>
+        <h3>三档设备，一个基准，两个边界</h3>
+
+        <div class="devices">
+          <div class="device-wrap">
+            <div class="device" style="width:104px;height:196px">
+              <div class="d-body">
+                <div class="d-line mid"></div>
+                <div class="d-line short"></div>
+                <div class="d-block"></div>
+                <div class="d-block"></div>
+                <div class="d-line mid"></div>
+                <div class="d-line"></div>
+              </div>
+              <div class="d-tab"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="device-label"><b>320–359</b>超小屏 · 收紧留白</div>
+          </div>
+
+          <div class="device-wrap">
+            <div class="device" style="width:120px;height:226px">
+              <div class="d-body">
+                <div class="d-line mid"></div>
+                <div class="d-line short"></div>
+                <div class="d-block"></div>
+                <div class="d-block"></div>
+                <div class="d-line mid"></div>
+                <div class="d-line"></div>
+                <div class="d-line short"></div>
+              </div>
+              <div class="d-tab"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="device-label"><b>360 · 基准下限</b>内容宽 328</div>
+          </div>
+
+          <div class="device-wrap">
+            <div class="device" style="width:134px;height:252px">
+              <div class="d-body">
+                <div class="d-line mid"></div>
+                <div class="d-line short"></div>
+                <div class="d-block"></div>
+                <div class="d-block"></div>
+                <div class="d-line mid"></div>
+                <div class="d-line"></div>
+                <div class="d-line short"></div>
+              </div>
+              <div class="d-tab"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="device-label"><b>390 / 430 · 设计稿</b>内容宽 358 / 398</div>
+          </div>
+        </div>
+
+        <table>
+          <caption>断点职责</caption>
+          <thead><tr><th>名称</th><th class="num">范围</th><th>版式</th><th>导航</th></tr></thead>
+          <tbody>
+            <tr><td>手机</td><td class="num">≤ 767</td><td>单列，通栏，16 留白</td><td>顶栏 + 底部标签栏</td></tr>
+            <tr><td>平板</td><td class="num">768–1023</td><td>单列，24 留白，可两列</td><td>抽屉 + 底栏</td></tr>
+            <tr><td>桌面</td><td class="num">≥ 1024</td><td>侧栏 + 内容区，多栏</td><td>固定侧栏 + 顶栏</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            一切手机规则写在 <code>@media (max-width: 767px)</code>。超小屏用
+            <code>@media (max-width: 359px)</code> 再收一档留白（16 → 12），
+            不得出现 480、600 之类的中间断点。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 03 ================= -->
+      <section id="s3">
+        <h2><em>03</em> 空间与安全区</h2>
+        <h3>16 是唯一的外边距</h3>
+
+        <div class="bars">
+          <div class="bar-row"><span>页面外边距</span><div class="track"><div class="fill" style="width:16%"></div></div><span class="v">16</span></div>
+          <div class="bar-row"><span>卡片内边距</span><div class="track"><div class="fill" style="width:16%"></div></div><span class="v">16</span></div>
+          <div class="bar-row"><span>卡片之间</span><div class="track"><div class="fill" style="width:8%"></div></div><span class="v">8</span></div>
+          <div class="bar-row"><span>分节间距</span><div class="track"><div class="fill" style="width:24%"></div></div><span class="v">24</span></div>
+          <div class="bar-row"><span>首屏到标题</span><div class="track"><div class="fill" style="width:12%"></div></div><span class="v">12</span></div>
+          <div class="bar-row"><span>标签栏高度</span><div class="track"><div class="fill" style="width:56%;background:var(--ink-300)"></div></div><span class="v">56</span></div>
+          <div class="bar-row"><span>顶栏高度</span><div class="track"><div class="fill" style="width:52%;background:var(--ink-300)"></div></div><span class="v">52</span></div>
+        </div>
+
+        <h4>3.1 三种留白的唯一来源</h4>
+        <table>
+          <thead><tr><th>场景</th><th class="num">值</th><th>写法</th></tr></thead>
+          <tbody>
+            <tr><td>页面左右</td><td class="num">16</td><td><code>--m-gutter</code></td></tr>
+            <tr><td>卡片内</td><td class="num">16 / 12</td><td><code>--panel-pad</code> / <code>--space-3</code></td></tr>
+            <tr><td>卡片纵向间距</td><td class="num">8</td><td><code>--space-2</code></td></tr>
+            <tr><td>区块之间</td><td class="num">24</td><td><code>section-gap</code></td></tr>
+            <tr><td>底部为标签栏让位</td><td class="num">56 + safe + 20</td><td><code>--m-tabbar-h</code> + <code>env()</code></td></tr>
+          </tbody>
+        </table>
+
+        <h4>3.2 安全区由外层统一承担</h4>
+        <p>
+          顶部 <code>safe-area-inset-top</code> 由 <code>.workspace</code> 统一加，
+          底部由每页的 <code>padding-bottom</code> 加。组件内部不再各自处理，
+          否则刘海屏上会出现 20 + 20 的双份留白。
+        </p>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            任何固定在底部的东西（标签栏、操作条、弹层）都必须把
+            <code>env(safe-area-inset-bottom)</code> 算进 <code>padding-bottom</code>；
+            内容区再按同样的高度留出占位，页面才能滚到最后一行。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 04 ================= -->
+      <section id="s4">
+        <h2><em>04</em> 字号与行宽</h2>
+        <h3>标题降一档，正文不降</h3>
+
+        <table>
+          <caption>移动端字阶（与桌面同名，只改值）</caption>
+          <thead><tr><th>令牌</th><th class="num">桌面</th><th class="num">手机</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>--text-display</code></td><td class="num">40</td><td class="num">32</td><td>成绩单大数字</td></tr>
+            <tr><td><code>--text-h1</code></td><td class="num">28</td><td class="num">24</td><td>页面标题</td></tr>
+            <tr><td><code>--text-h2</code></td><td class="num">22</td><td class="num">20</td><td>卡片标题、统计数字</td></tr>
+            <tr><td><code>--text-h3</code></td><td class="num">18</td><td class="num">17</td><td>区块标题</td></tr>
+            <tr><td><code>--text-stem</code></td><td class="num">20</td><td class="num">17</td><td>题干</td></tr>
+            <tr><td><code>--text-body</code></td><td class="num">15</td><td class="num">15</td><td>正文、题干选项</td></tr>
+            <tr><td><code>--text-ui</code></td><td class="num">14</td><td class="num">14</td><td>按钮、标签</td></tr>
+            <tr><td><code>--text-sm</code></td><td class="num">13</td><td class="num">13</td><td>辅助说明</td></tr>
+            <tr><td><code>--text-xs</code></td><td class="num">12</td><td class="num">12</td><td>元信息</td></tr>
+            <tr><td><code>--text-micro</code></td><td class="num">11</td><td class="num">11</td><td>标签栏文字、角标</td></tr>
+          </tbody>
+        </table>
+
+        <h4>4.1 三条硬约束</h4>
+        <ul>
+          <li><strong>正文 15、题干 17</strong>。手机的观看距离是 30–40cm，比桌面近，但屏幕更小，正文低于 15 会明显吃力。</li>
+          <li><strong>可读内容不得小于 12</strong>。11 只允许出现在两处：底部标签栏的 2–4 字，以及全大写、0.16em 字距的装饰性小标（<code>.eyebrow</code>）；题型、难度这类标签在手机上抬到 12。</li>
+          <li><strong>输入框字号必须 16</strong>。低于 16 时 iOS Safari 会在聚焦瞬间放大整页，且不会自动缩回。</li>
+        </ul>
+
+        <h4>4.2 行高与行宽</h4>
+        <table>
+          <thead><tr><th>元素</th><th class="num">字号 / 行高</th><th class="num">每行字数</th></tr></thead>
+          <tbody>
+            <tr><td>页面标题</td><td class="num">24 / 1.36</td><td class="num">10–12</td></tr>
+            <tr><td>题干</td><td class="num">17 / 1.6</td><td class="num">16–20</td></tr>
+            <tr><td>选项</td><td class="num">16 / 1.5</td><td class="num">14–18</td></tr>
+            <tr><td>正文</td><td class="num">15 / 1.73</td><td class="num">18–22</td></tr>
+            <tr><td>元信息</td><td class="num">12 / 1.5</td><td class="num">不折行，超出省略</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rule dont">
+          <span class="mark">禁止</span>
+          <p>
+            用 <code>transform: scale()</code>、<code>zoom</code> 或逐页面私有字号来"适配"小屏。
+            字号只有令牌一个来源；放不下就换布局。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 05 ================= -->
+      <section id="s5">
+        <h2><em>05</em> 触摸与拇指</h2>
+        <h3>44 是下限，8 是间距</h3>
+
+        <p>
+          成人拇指指腹约 16–20mm，换算到 CSS 像素约 45–56。低于 44 的目标不是"小一点"，
+          而是"要点两次"。相邻目标之间至少留 8，避免指腹同时命中两个。
+        </p>
+
+        <div class="thumb-map">
+          <svg viewBox="0 0 260 420" width="100%" role="img" aria-label="手机屏幕拇指可达区域示意">
+            <defs>
+              <linearGradient id="reach" x1="0.05" y1="1" x2="0.85" y2="0.05">
+                <stop offset="0%" stop-color="#1F5AE5" stop-opacity=".26" />
+                <stop offset="45%" stop-color="#1F5AE5" stop-opacity=".14" />
+                <stop offset="100%" stop-color="#1F5AE5" stop-opacity=".02" />
+              </linearGradient>
+            </defs>
+            <rect x="36" y="8" width="188" height="396" rx="28" fill="#fff" stroke="#C2C9D2" stroke-width="1.5" />
+            <rect x="44" y="16" width="172" height="380" rx="21" fill="#FAFBFC" />
+            <path d="M44 380 C52 300 70 200 216 104 L216 16 L44 16 Z" fill="url(#reach)" />
+            <!-- 顶栏 -->
+            <rect x="44" y="16" width="172" height="44" fill="#EDF0F3" opacity=".55" />
+            <rect x="54" y="34" width="9" height="9" rx="2" fill="none" stroke="#7C8591" stroke-width="1.4" />
+            <rect x="74" y="35" width="52" height="7" rx="3.5" fill="#C2C9D2" />
+            <!-- 舒适区里的主按钮与选项 -->
+            <rect x="60" y="196" width="140" height="30" rx="8" fill="#fff" stroke="#C2C9D2" />
+            <rect x="60" y="236" width="140" height="30" rx="8" fill="#fff" stroke="#C2C9D2" />
+            <rect x="60" y="300" width="140" height="34" rx="9" fill="#1F5AE5" opacity=".85" />
+            <text x="130" y="321" text-anchor="middle" font-size="10" fill="#fff" font-family="system-ui">提交答案</text>
+            <!-- 标签栏 -->
+            <rect x="44" y="344" width="172" height="52" fill="#fff" />
+            <line x1="44" y1="344" x2="216" y2="344" stroke="#E4E8ED" />
+            <rect x="86" y="356" width="34" height="20" rx="10" fill="#DCE6FD" />
+            <circle cx="66" cy="366" r="5" fill="none" stroke="#9AA3AE" stroke-width="1.4" />
+            <circle cx="103" cy="366" r="5" fill="none" stroke="#1F5AE5" stroke-width="1.4" />
+            <circle cx="140" cy="366" r="5" fill="none" stroke="#9AA3AE" stroke-width="1.4" />
+            <circle cx="177" cy="366" r="5" fill="none" stroke="#9AA3AE" stroke-width="1.4" />
+            <!-- 标注 -->
+            <text x="130" y="40" text-anchor="middle" font-size="9" fill="#5F6873" font-family="system-ui">顶栏：只放返回与标题</text>
+            <text x="130" y="378" text-anchor="middle" font-size="9" fill="#5F6873" font-family="system-ui">标签栏：5 个目的地</text>
+            <text x="130" y="160" text-anchor="middle" font-size="9" fill="#7C8591" font-family="system-ui">拇指弧线</text>
+            <path d="M130 168 C118 210 96 280 62 330" fill="none" stroke="#7C8591" stroke-width="1" stroke-dasharray="3 3" opacity=".6" />
+            <circle cx="130" cy="404" r="3" fill="#C2C9D2" />
+          </svg>
+          <div class="thumb-legend">
+            <div><i style="background:#1F5AE5;opacity:.35"></i><p><b>舒适区</b>（屏幕下半 40%）：主按钮、选项、标签栏、滑动切题。</p></div>
+            <div><i style="background:#1F5AE5;opacity:.15"></i><p><b>可达区</b>（中段）：列表、卡片、次要操作。</p></div>
+            <div><i style="background:#C2C9D2"></i><p><b>费力区</b>（顶部 20%）：只放返回、标题、状态；不超过一个可点元素。</p></div>
+          </div>
+        </div>
+
+        <table>
+          <caption>触摸目标规格</caption>
+          <thead><tr><th>元素</th><th class="num">最小尺寸</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>主按钮</td><td class="num">48 高</td><td>满宽或 ≥120，底部操作条内 flex:1</td></tr>
+            <tr><td>次按钮</td><td class="num">40 高</td><td>页头动作、卡片内动作</td></tr>
+            <tr><td>图标按钮</td><td class="num">44 × 44</td><td>返回、收藏、关闭、抽屉</td></tr>
+            <tr><td>文字按钮</td><td class="num">44 高，宽 ≥ 24</td><td>编辑 / 删除：高度撑满，宽度随文字</td></tr>
+            <tr><td>标签栏项</td><td class="num">56 高，宽 ≥ 64</td><td>5 项等分，360 下每项 72</td></tr>
+            <tr><td>选项行</td><td class="num">56 高</td><td>多行文字随内容增高，不截断</td></tr>
+            <tr><td>复选框 / 单选</td><td class="num">20 本体 / 44 热区</td><td>用 <code>::after</code> 扩热区，不改布局</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rule do">
+          <span class="mark">正确</span>
+          <p>
+            图标视觉 22，按钮盒子 44。视觉重量由图标决定，命中区域由盒子决定，
+            两者不必相等。
+          </p>
+        </div>
+        <div class="rule dont">
+          <span class="mark">错误</span>
+          <p>
+            三个 26px 的文字按钮并排放在卡片右下角，间距 2——视觉上很紧凑，
+            实际每次点"删除"都要瞄准。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 06 ================= -->
+      <section id="s6">
+        <h2><em>06</em> 顶栏与标签栏</h2>
+        <h3>两条固定的边，中间才是内容</h3>
+
+        <div class="anatomy">
+          <div class="mock-phone">
+            <div class="mock-screen">
+              <div class="mock-bar">
+                <span class="back" aria-hidden="true"></span>
+                <span>专注练习</span>
+                <span></span>
+              </div>
+              <div class="mock-body">
+                <div class="mock-card">
+                  <div class="m">QUESTION 284 · 多选题</div>
+                  <div class="t">关于氮气物理性质的说法，正确的有（　）</div>
+                  <div class="a"><span>收藏</span><span>反馈</span></div>
+                </div>
+                <div class="mock-card">
+                  <div class="t">A　是红棕色、有刺激性气味的气体</div>
+                </div>
+                <div class="mock-card">
+                  <div class="t">B　是无色、无味的气体</div>
+                </div>
+              </div>
+              <div class="mock-tab">
+                <span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/><path d="M9 20v-6h6v6"/></svg>
+                  概览
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Z"/><path d="M12 5v15"/></svg>
+                  题库
+                </span>
+                <span class="on">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14l-1 7Z"/></svg>
+                  练习
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>
+                  错题
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                  更多
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="anatomy-notes">
+            <div><b>52</b><p><strong>顶栏高度</strong>：52 是 44 返回按钮加上下 4 的余量。刘海安全区在 workspace 上另加，不含在内。</p></div>
+            <div><b>44</b><p><strong>返回热区</strong>：44 × 44 圆形按压区，图标 22 线性箭头，按下 6% 黑色状态层。</p></div>
+            <div><b>15</b><p><strong>标题字号</strong>：15 / 600，单行省略。标题不居中——左对齐与内容左边缘同一条视觉轴。</p></div>
+            <div><b>56</b><p><strong>标签栏高度</strong>：56 内容 + 安全区。图标 22、文字 11、间距 3，整格 72 × 56。</p></div>
+            <div><b>30</b><p><strong>选中胶囊</strong>：56 × 30 的 accent-100 胶囊托住图标，用 <code>scaleX</code> 从 .5 弹到 1，200ms spring。</p></div>
+          </div>
+        </div>
+
+        <h4>6.1 顶栏的出现规则</h4>
+        <table>
+          <thead><tr><th>页面类型</th><th>顶栏</th><th>页内标题</th></tr></thead>
+          <tbody>
+            <tr><td>一级页（概览 / 题库 / 练习 / 记录）</td><td>不出现</td><td>保留 24 大标题，作为页面锚点</td></tr>
+            <tr><td>二级页（练习中 / 考试 / 后台 / 归档）</td><td>出现，带返回</td><td>隐藏大标题，避免与顶栏重复</td></tr>
+            <tr><td>登录 / 注册</td><td>不出现</td><td>品牌区自带层级</td></tr>
+          </tbody>
+        </table>
+
+        <p>
+          返回逻辑：有历史栈就 <code>history.back()</code>，深链直接打开则回首页。
+          不要用 <code>history.length &gt; 1</code> 判断"是否有上一页"以外的语义，
+          也不要把返回做成"回首页"。
+        </p>
+
+        <h4>6.2 标签栏的 5 个位置</h4>
+        <p>
+          概览 / 题库 / 练习 / 错题 / 更多。前四个是高频目的地，"更多"打开抽屉承载
+          收藏、记录、监督、后台。标签栏只做"切换目的地"，不放操作、不放弹窗。
+        </p>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            标签栏项数 3–5。每项必须有图标 + 文字，选中态同时改变图标底色（胶囊）
+            与文字颜色，不能只靠颜色区分——色弱用户需要形状线索。
+          </p>
+        </div>
+
+        <div class="rule dont">
+          <span class="mark">禁止</span>
+          <p>
+            在做题、考试页同时显示标签栏与底部操作条。两条栏会吃掉 120px，
+            且"提交答案"与"题库"并排极易误触。做题页只保留操作条。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 07 ================= -->
+      <section id="s7">
+        <h2><em>07</em> 列表与表格</h2>
+        <h3>三列以上，一律变卡片</h3>
+
+        <p>
+          桌面表格靠"列对齐"建立秩序；手机没有横向空间，列对齐会退化成
+          "标签左、值右"的表单，每行 6 段文字、180px 高，既难扫也难比。
+          规则很简单：<strong>≥3 列转卡片，≤2 列保留行</strong>。
+        </p>
+
+        <div class="compare">
+          <div class="compare-box">
+            <div class="compare-head"><b>表格堆叠（不采用）</b><span class="bad">6 行 / 条</span></div>
+            <div class="compare-body">
+              <div class="stack-old">
+                <div class="row"><span>选择</span><span>☐</span></div>
+                <div class="row"><span>题号</span><span>1</span></div>
+                <div class="row"><span>题目</span><span>下列关于化学反应…</span></div>
+                <div class="row"><span>题型</span><span>单选题</span></div>
+                <div class="row"><span>模块</span><span>高一化学·基本机理常识</span></div>
+                <div class="row"><span>难度</span><span>简单</span></div>
+                <div class="row"><span>操作</span><span>编辑 删除 ☆</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="compare-box">
+            <div class="compare-head"><b>卡片（采用）</b><span class="good">3 区 / 条</span></div>
+            <div class="compare-body">
+              <div class="mock-card" style="padding:12px 14px">
+                <div class="t" style="font-size:13.5px">下列关于化学反应实质的说法正确的是（　）<span style="color:var(--ink-400)">☐</span></div>
+                <div class="m">题号 1 · 题型 单选题</div>
+                <div class="m">模块 高一化学·基本机理常识 · 难度 简单</div>
+                <div class="a"><span style="color:var(--ink-500)">编辑</span><span style="color:var(--danger-700)">删除</span><span>☆</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h4>7.1 卡片的三区结构</h4>
+        <table>
+          <thead><tr><th>区</th><th class="num">高度</th><th>内容</th><th>规则</th></tr></thead>
+          <tbody>
+            <tr><td>主行</td><td class="num">2 行内</td><td>题干 / 用户名 / 归档名</td><td>15px，<code>line-clamp: 2</code>，超出省略</td></tr>
+            <tr><td>元信息</td><td class="num">1–2 行</td><td>题号、题型、模块、难度、时间</td><td>12px，标签 11px 灰，可换行</td></tr>
+            <tr><td>操作</td><td class="num">44</td><td>编辑 / 删除 / 收藏</td><td>顶部 1px 分隔线，右对齐，≤3 个</td></tr>
+          </tbody>
+        </table>
+
+        <p>
+          卡片本身：白底、1px <code>--line-decor</code> 边框、12 圆角、横向 16 / 纵向 12 内边距、卡片间 8。
+          勾选框不占行：绝对定位在右上角 44 × 44 热区里，主行右侧留 32 让位。
+          热区由一层 <code>label</code> 撑满，点方框周围也算点中，不必瞄准 22 × 22 的本体。
+        </p>
+
+        <h4>7.1.1 两件容易做错的事</h4>
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            <strong>主行整块可点。</strong>题干链接用 <code>::after</code> 铺满整张卡片，
+            操作行与勾选列再用 <code>z-index</code> 抬到它上面。一行字只有 22 高，
+            当靶子太窄；让整张卡片都能进题，比把字行撑到 44 更省空间。
+          </p>
+        </div>
+        <div class="rule dont">
+          <span class="mark">禁止</span>
+          <p>
+            <strong>不要给卡片再套一层容器边框。</strong>手机上若 <code>.panel</code> 里只装着一串行卡片，
+            就把外框拆掉（border / 圆角 / 底色全部归零），卡片直接站在页面上；
+            卡片左右边缘与页面标题同为 16。表格容器自己也不能再叠一层 gutter——
+            页面容器已经给过了，再叠一次卡片就会比标题缩进 32，整页看着歪向一边。
+          </p>
+        </div>
+
+        <h4>7.2 不做的事</h4>
+        <ul>
+          <li>不做横向滚动表格。用户可以滚，但不会知道右边还有列。</li>
+          <li>不做左滑删除。左滑与"返回上一页"的系统手势冲突，且不可发现。</li>
+          <li>不把操作收进"⋯"菜单除非超过 3 个。多一次点击就是多一次流失。</li>
+          <li>不在卡片里嵌套卡片。层级只靠留白与分隔线，不靠第二层边框。</li>
+        </ul>
+
+        <h4>7.3 列表尾部</h4>
+        <p>
+          一排 32 的页码在桌面好用，在拇指下每个都点不准，还把列表尾部挤成一团。
+          手机上只留「上一页 / 第 n / m 页 / 下一页」：两个 44 高、84 宽的目标吃住左右两角，
+          中间那句话回答"我在哪"。
+        </p>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            页码在手机上 <strong>整排隐藏，而不是缩小</strong>。保留 <code>.page-numbers</code>
+            结构给桌面，手机用 <code>display:none</code> 关掉、换成常显的
+            <code>.page-indicator</code> 文本；不要用 24 × 24 的页码硬塞五个进一行。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 08 ================= -->
+      <section id="s8">
+        <h2><em>08</em> 表单与键盘</h2>
+        <h3>键盘占掉半屏时，表单还剩下什么</h3>
+
+        <table>
+          <caption>输入控件规格</caption>
+          <thead><tr><th>项</th><th class="num">值</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>控件高</td><td class="num">48</td><td>单行输入、下拉；多行随内容</td></tr>
+            <tr><td>字号</td><td class="num">16</td><td>低于 16 触发 iOS 自动放大</td></tr>
+            <tr><td>标签位置</td><td class="num">上置</td><td>13 / 500，与控件距 6</td></tr>
+            <tr><td>字段间距</td><td class="num">12</td><td>同组字段；组间 24</td></tr>
+            <tr><td>错误提示</td><td class="num">就地</td><td>字段下方 12，danger 色，不弹窗</td></tr>
+            <tr><td>筛选默认态</td><td class="num">收起</td><td>搜索框常驻，3 个下拉折叠</td></tr>
+          </tbody>
+        </table>
+
+        <h4>8.1 键盘行为</h4>
+        <ul>
+          <li>搜索框 <code>type="search"</code> + <code>enterkeyhint="search"</code>，回车即搜。</li>
+          <li>数字输入用 <code>inputmode="numeric"</code>，不要用 <code>type="number"</code>（会出步进器）。</li>
+          <li>聚焦输入框时，<code>scrollIntoView({ block: 'center' })</code>，让它落在键盘上方而不是被遮挡。</li>
+          <li><code>interactive-widget=resizes-content</code>：键盘弹出时压缩布局而不是盖住，底部操作条随之上移。</li>
+        </ul>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            表单页底部留白 ≥ <code>键盘高 + 24</code> 的替代：把主按钮放进页面流，
+            不要固定在底部。键盘弹起时固定按钮会被顶到键盘上沿，遮住最后一个字段。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 09 ================= -->
+      <section id="s9">
+        <h2><em>09</em> 手势</h2>
+        <h3>只做一种手势，并且做得准</h3>
+
+        <p>
+          手机上的手势必须"有提示、可逆、不与系统冲突"。本产品只保留一种：
+          <strong>练习页左滑进入下一题</strong>。其余（右滑返回、左滑删除、长按菜单、双击收藏）
+          一律不做。
+        </p>
+
+        <table>
+          <caption>左滑切题的四个阈值（缺一不可）</caption>
+          <thead><tr><th>条件</th><th class="num">值</th><th>为什么</th></tr></thead>
+          <tbody>
+            <tr><td>横向位移</td><td class="num">≥ 56</td><td>低于 56 与手指抖动无法区分</td></tr>
+            <tr><td>方向比</td><td class="num">|dx| ≥ 1.8|dy|</td><td>斜着划多半是想纵向滚动</td></tr>
+            <tr><td>纵向位移</td><td class="num">≤ 40</td><td>超过 40 说明是在翻页读题</td></tr>
+            <tr><td>时长</td><td class="num">≤ 700ms</td><td>慢划是"移动内容"，不是"切换"</td></tr>
+          </tbody>
+        </table>
+
+        <p>
+          并且只在"已经作答"之后生效——没答完就滑走，会让人以为答案丢了。
+          滑动区不设 <code>touch-action: none</code>，纵向滚动始终优先。
+        </p>
+
+        <div class="rule dont">
+          <span class="mark">禁止</span>
+          <p>
+            用 <code>touchmove</code> + <code>preventDefault()</code> 实现手势。它会杀死页面滚动、
+            输入框选择文字和下拉刷新，且在 iOS 上与系统手势打架。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 10 ================= -->
+      <section id="s10">
+        <h2><em>10</em> 弹层与浮层</h2>
+        <h3>从底部来，回底部去</h3>
+
+        <table>
+          <thead><tr><th>类型</th><th class="num">宽度</th><th class="num">圆角</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td>底部弹层</td><td class="num">100%</td><td class="num">20 / 顶部</td><td>反馈表单、答题卡、筛选项</td></tr>
+            <tr><td>抽屉</td><td class="num">min(320, 86vw)</td><td class="num">0</td><td>主导航、账号</td></tr>
+            <tr><td>对话框</td><td class="num">calc(100% - 32)</td><td class="num">16</td><td>仅破坏性确认</td></tr>
+          </tbody>
+        </table>
+
+        <ul>
+          <li>弹层最高 <code>88dvh</code>，内部滚动，<code>overscroll-behavior: contain</code>，滚到底不带动页面。</li>
+          <li>顶部 36 × 4 的把手，纯装饰，但它是"可以往下拖"的唯一视觉承诺。</li>
+          <li>遮罩 <code>rgb(16 19 23 / .4)</code>，不做模糊——模糊会让底层内容看起来还在响应。</li>
+          <li>打开时锁 body 滚动，关闭时把焦点还给触发按钮。</li>
+        </ul>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            破坏性操作（删除题目、删除账号）不用浏览器 <code>confirm()</code>。
+            原生弹窗在移动端不可样式化、文案不可控，且会打断手势上下文。
+          </p>
+        </div>
+
+        <h4>10.1 层级：谁盖住谁是一次性写对的事</h4>
+
+        <table>
+          <caption>层级令牌（tokens.css）</caption>
+          <thead><tr><th>层</th><th class="num">z</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>标签栏 / 顶栏</td><td class="num">30</td><td>常驻导航，永远低于抽屉</td></tr>
+            <tr><td>遮罩</td><td class="num">35</td><td>只挡内容，不挡抽屉</td></tr>
+            <tr><td>页内浮层</td><td class="num">40</td><td>下拉、气泡、模块筛选</td></tr>
+            <tr><td>抽屉</td><td class="num">45</td><td>必须在遮罩之上</td></tr>
+            <tr><td>Toast / 进度</td><td class="num">50 / 60</td><td>不参与页面交互</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rule dont">
+          <span class="mark">禁止</span>
+          <p>
+            <strong>遮罩的 z 不能比抽屉大。</strong>反过来写，抽屉会被自己那层灰盖住：
+            视觉上像"点了没打开"，而第一次点击又全被遮罩吃掉（事件落在遮罩上 → 立即关闭）。
+            同理，顶栏若与抽屉同层，DOM 在后的顶栏会切掉抽屉头部那 52px。
+          </p>
+        </div>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            <strong>浮层不能住在"会缩放"的容器里。</strong>卡片上的
+            <code>:active { transform: scale() }</code> 一按下就把父级变成层叠上下文，
+            浮层自己的 <code>z-index</code> 从此只管得住这张卡片的内部——
+            下面的兄弟卡片会盖上来，<code>pointerup</code> 落到邻居身上，
+            表现就是"点了没反应，反而跳去了别处"。两种解法：浮层展开时给卡片抬一层
+            （<code>:has(.module-list){ z-index: 1 }</code>），或把浮层挂到 <code>body</code> 上。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 11 ================= -->
+      <section id="s11">
+        <h2><em>11</em> 反馈与状态</h2>
+        <h3>每一种等待都要有形状</h3>
+
+        <table>
+          <thead><tr><th>状态</th><th>表现</th><th>位置</th></tr></thead>
+          <tbody>
+            <tr><td>首屏加载</td><td>骨架 3 条（宽 / 中 / 短），shimmer 1.2s</td><td>与真实内容同高，避免跳动</td></tr>
+            <tr><td>列表加载</td><td>3 张骨架卡</td><td>内容区起点</td></tr>
+            <tr><td>空状态</td><td>图标 40 + 标题 17 + 说明 13 + 一个主按钮</td><td>垂直居中偏上 1/3</td></tr>
+            <tr><td>行内错误</td><td>danger 底 + 图标 + 重试按钮</td><td>出错的位置，不跳页</td></tr>
+            <tr><td>操作成功</td><td>顶部 2s 自动消失的提示条</td><td>顶栏下方 8，不遮标签栏</td></tr>
+            <tr><td>网络失败</td><td>"重试"按钮保持 44 高</td><td>原位置</td></tr>
+          </tbody>
+        </table>
+
+        <p>
+          移动端没有"页面角落的 toast"这种安全位置：底部会压标签栏，顶部会压顶栏。
+          提示条要么贴在顶栏下沿，要么直接改成行内状态。
+        </p>
+      </section>
+
+      <!-- ================= 12 ================= -->
+      <section id="s12">
+        <h2><em>12</em> 移动端动效</h2>
+        <h3>同样的曲线，更短的距离</h3>
+
+        <p>
+          动效令牌继承桌面，但手机上的位移与时长都要收一档：屏幕小，同样的 300ms / 32px
+          在手机上会显得"慢半拍"。
+        </p>
+
+        <table>
+          <caption>手机上的覆盖值</caption>
+          <thead><tr><th>令牌</th><th class="num">桌面</th><th class="num">手机</th><th>场景</th></tr></thead>
+          <tbody>
+            <tr><td><code>--move-3</code></td><td class="num">16</td><td class="num">12</td><td>卡片入场</td></tr>
+            <tr><td><code>--move-4</code></td><td class="num">32</td><td class="num">24</td><td>弹层位移</td></tr>
+            <tr><td><code>--dur-5</code></td><td class="num">400</td><td class="num">320</td><td>抽屉、底部弹层</td></tr>
+            <tr><td><code>--dur-0</code></td><td class="num">100</td><td class="num">100</td><td>按压反馈</td></tr>
+          </tbody>
+        </table>
+
+        <ul>
+          <li>标签栏选中：胶囊 <code>scaleX(.5 → 1)</code>，200ms，<code>--ease-spring</code>。</li>
+          <li>选项选中：字母块 <code>m-check-in</code>，200ms；整行边框与底色 150ms 同步。</li>
+          <li>题卡切换：<code>{#key qid}</code> 重挂载 + <code>m-rise-sm-in</code>，240ms，8px。</li>
+          <li>抽屉：进 <code>--ease-flyout</code> 320ms，出 <code>--ease-accelerate</code> 320ms。</li>
+        </ul>
+
+        <div class="rule must">
+          <span class="mark">必须</span>
+          <p>
+            只动 <code>transform</code> 与 <code>opacity</code>。宽度、高度、top/left 的动画在
+            中低端安卓上稳定掉帧。需要"展开"就用 <code>scaleY</code> + <code>clip-path</code>，
+            不要 <code>height: 0 → auto</code>。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= 13 ================= -->
+      <section id="s13">
+        <h2><em>13</em> 性能与可达性</h2>
+        <h3>预算写死，才有得谈</h3>
+
+        <table>
+          <thead><tr><th>项</th><th class="num">预算</th><th>测量方式</th></tr></thead>
+          <tbody>
+            <tr><td>首屏 JS（gzip）</td><td class="num">≤ 25 kB</td><td>入口 chunk</td></tr>
+            <tr><td>首屏 CSS（gzip）</td><td class="num">≤ 14 kB</td><td>单一 CSS 文件（当前 13.4）</td></tr>
+            <tr><td>首屏绘制</td><td class="num">≤ 1.5s</td><td>4G，中端机</td></tr>
+            <tr><td>点击响应</td><td class="num">≤ 100ms</td><td>按压到视觉反馈</td></tr>
+            <tr><td>滚动帧率</td><td class="num">≥ 55fps</td><td>长列表快速滑动</td></tr>
+            <tr><td>布局偏移</td><td class="num">0</td><td>骨架与真实内容同高</td></tr>
+          </tbody>
+        </table>
+
+        <h4>13.1 触摸相关的实现约束</h4>
+        <ul>
+          <li><code>-webkit-tap-highlight-color: transparent</code>，用状态层替代系统蓝框。</li>
+          <li><code>touch-action: manipulation</code> 于按钮、链接，去掉 300ms 双击缩放等待。</li>
+          <li>滚动监听一律 <code>{ passive: true }</code>。</li>
+          <li><code>overscroll-behavior-y: contain</code>，阻止滚动链传到 body。</li>
+          <li>底部固定元素用 <code>100dvh</code> 而非 <code>100vh</code>，避免地址栏收起后留白。</li>
+        </ul>
+
+        <h4>13.2 可达性</h4>
+        <ul>
+          <li>正文对比度 ≥ 4.5:1，元信息 ≥ 4.5:1（12px 不享受"大字号"豁免）。</li>
+          <li>系统字号放大到 200% 时，卡片改为纵向堆叠，不裁切、不重叠。</li>
+          <li><code>prefers-reduced-motion: reduce</code> 时全部动画降到 1ms，骨架屏改静态底色。</li>
+          <li>横屏（高度 ≤ 500）时压缩顶栏到 44、选项到 48，内容不被挤没。</li>
+          <li>每个图标按钮都有 <code>aria-label</code>；纯装饰图标 <code>aria-hidden</code>。</li>
+        </ul>
+      </section>
+
+      <!-- ================= 14 ================= -->
+      <section id="s14">
+        <h2><em>14</em> 验收清单</h2>
+        <h3>18 条全部通过，才算"移动端完成"</h3>
+
+        <div class="checklist">
+          <div class="check"><span class="box"></span><p>360 / 390 / 430 三个宽度无横向滚动</p><q>scrollWidth ≤ vw</q></div>
+          <div class="check"><span class="box"></span><p>所有可点元素高度 ≥ 44（文字按钮宽度可随内容）</p><q>≥ 44px</q></div>
+          <div class="check"><span class="box"></span><p>输入框字号 ≥ 16，聚焦不触发页面缩放</p><q>font-size ≥ 16</q></div>
+          <div class="check"><span class="box"></span><p>底部内容不被标签栏/操作条遮挡</p><q>padding-bottom</q></div>
+          <div class="check"><span class="box"></span><p>刘海与手势条区域无内容、无按钮</p><q>env(safe-area-*)</q></div>
+          <div class="check"><span class="box"></span><p>二级页有返回，且返回不会退出站点</p><q>history.back</q></div>
+          <div class="check"><span class="box"></span><p>≥3 列的表格在手机上变成卡片</p><q>stack-table</q></div>
+          <div class="check"><span class="box"></span><p>卡片左右边缘与页面标题同一条竖线</p><q>16 = 16</q></div>
+          <div class="check"><span class="box"></span><p>卡片外没有第二层同款边框</p><q>.panel 归零</q></div>
+          <div class="check"><span class="box"></span><p>点卡片任意空白都能进详情</p><q>stretched link</q></div>
+          <div class="check"><span class="box"></span><p>吸顶元素不透明到看不出下方文字</p><q>opacity ≥ .94</q></div>
+          <div class="check"><span class="box"></span><p>横滑手势只在满足四阈值时触发</p><q>56 / 1.8 / 40 / 700</q></div>
+          <div class="check"><span class="box"></span><p>标签栏 3–5 项，选中态有形状线索</p><q>aria-current</q></div>
+          <div class="check"><span class="box"></span><p>分页只剩上一页 / 第 n 页 / 下一页</p><q>.page-numbers 隐藏</q></div>
+          <div class="check"><span class="box"></span><p>抽屉展开后第一下就能点中菜单项</p><q>遮罩 z &lt; 抽屉 z</q></div>
+          <div class="check"><span class="box"></span><p>卡片里的下拉浮层按下后仍盖在邻居之上</p><q>:has(.module-list) 抬层</q></div>
+          <div class="check"><span class="box"></span><p>键盘弹起时当前输入框仍在可视区</p><q>scrollIntoView</q></div>
+          <div class="check"><span class="box"></span><p>降级动效后无功能失效</p><q>reduce-motion</q></div>
+        </div>
+
+        <p class="footnote">
+          本规范与 <code>web/src/styles/mobile.css</code> 一一对应。修改任何数值前，
+          先改这里，再改令牌，最后改组件——顺序反了，规范就会变成事后追认。
+        </p>
+      </section>
+
+      <!-- ================= A ================= -->
+      <section id="s15">
+        <h2><em>A</em> 移动令牌附录</h2>
+        <h3>手机上被覆盖的值</h3>
+
+        <table>
+          <caption>@media (max-width: 767px)</caption>
+          <thead><tr><th>令牌</th><th>值</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>--m-gutter</code></td><td>16px</td><td>页面左右留白（≤359 为 12）</td></tr>
+            <tr><td><code>--m-appbar-h</code></td><td>52px</td><td>顶栏内容高</td></tr>
+            <tr><td><code>--m-tabbar-h</code></td><td>56px</td><td>标签栏内容高</td></tr>
+            <tr><td><code>--m-touch</code></td><td>44px</td><td>最小触摸目标</td></tr>
+            <tr><td><code>--m-row</code></td><td>64px</td><td>列表行最小高</td></tr>
+            <tr><td><code>--m-sheet-max</code></td><td>88dvh</td><td>底部弹层最高</td></tr>
+            <tr><td><code>--m-bar-bg</code></td><td>rgb(255 255 255 / .94)</td><td>顶栏 / 底栏底色</td></tr>
+            <tr><td><code>--m-bar-blur</code></td><td>12px</td><td>顶栏 / 底栏模糊</td></tr>
+            <tr><td><code>--control-h</code></td><td>48px</td><td>主控件</td></tr>
+            <tr><td><code>--control-h-sm</code></td><td>40px</td><td>次控件</td></tr>
+            <tr><td><code>--text-display</code></td><td>32px</td><td>大数字</td></tr>
+            <tr><td><code>--text-h1</code></td><td>24px</td><td>页面标题</td></tr>
+            <tr><td><code>--text-h2</code></td><td>20px</td><td>卡片标题</td></tr>
+            <tr><td><code>--move-3 / 4</code></td><td>12 / 24px</td><td>位移</td></tr>
+            <tr><td><code>--dur-5</code></td><td>320ms</td><td>抽屉 / 弹层</td></tr>
+            <tr><td><code>--panel-pad</code></td><td>16px</td><td>面板内边距</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rule do">
+          <span class="mark">实现</span>
+          <p>
+            全部规则集中在 <code>web/src/styles/mobile.css</code>，加载顺序
+            <code>tokens → base → app → motion → mobile</code>。
+            桌面端不会读到这个文件的任何一条。
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

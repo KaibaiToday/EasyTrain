@@ -1,0 +1,356 @@
+/*
+ * EasyTrain 设计令牌 v1.0 —— 设计稿参考值（只读）
+ * 配套规范：docs/visual-design-spec.html
+ *
+ * ⚠️ 落地以 web/src/styles/tokens.css 为准。
+ *    本文件保留设计阶段的取值与「基础原语」示例，**不被任何构建引用**；
+ *    两份文件的差异见文末「附录：与落地令牌的差异」。改令牌时不要只改这里。
+ *
+ * 三条硬规则：
+ *   1. 组件只允许引用"语义别名"层（--bg / --text-body / --line-container ...），
+ *      不直接写色阶，更不写十六进制。
+ *   2. 颜色先给十六进制、再用 @supports 增强，兼容旧 WebView（无 oklch 支持）。
+ *   3. 深色主题只覆盖值、不改令牌名；组件不得出现 .dark .xxx 选择器。
+ */
+
+:root {
+  /* ---------- 中性色（Ink） ---------- */
+  --ink-0: #ffffff;
+  --ink-25: #fafbfc;
+  --ink-50: #f4f6f8;
+  --ink-100: #edf0f3;
+  --ink-150: #e4e8ed;
+  --ink-200: #d8dee5;
+  --ink-300: #c2c9d2;
+  --ink-400: #9aa3ae;
+  --ink-500: #7c8591;
+  --ink-600: #5f6873;
+  --ink-700: #414852;
+  --ink-800: #2a2f36;
+  --ink-900: #16191d;
+
+  /* ---------- 主色（Accent） ---------- */
+  --accent-50: #edf2fe;
+  --accent-100: #dce6fd;
+  --accent-200: #b8ccf9;
+  --accent-500: #3b76f0;
+  --accent-600: #1f5ae5;
+  --accent-700: #1746b8;
+  --accent-900: #0f2e75;
+
+  /* ---------- 语义色 ---------- */
+  --success-50: #e9f6f0;
+  --success-100: #cdebdd;
+  --success-600: #17805c;
+  --success-700: #0f6347;
+
+  --danger-50: #fcefec;
+  --danger-100: #f7d9d3;
+  --danger-600: #c0392b;
+  --danger-700: #98291e;
+
+  --warn-50: #fdf6e3;
+  --warn-100: #f6e7bf;
+  --warn-600: #9a6700;
+  --warn-700: #7a5200;
+
+  /* ---------- 语义别名（组件唯一入口） ---------- */
+  --bg: var(--ink-25);
+  --bg-elevated: var(--ink-0);
+  --bg-subtle: var(--ink-50);
+
+  --text-primary: var(--ink-900);
+  --text-body: var(--ink-800);
+  --text-muted: var(--ink-600);
+  --text-disabled: var(--ink-400);
+  --text-on-accent: #ffffff;
+
+  --line-decor: var(--ink-150);
+  --line-container: var(--ink-200);
+  --line-control: #8c95a1;
+
+  --control-default: var(--ink-0);
+  --control-hover: var(--ink-50);
+  --control-selected-bg: var(--accent-50);
+  --control-selected-line: var(--accent-600);
+
+  --state-correct-bg: var(--success-50);
+  --state-correct-line: var(--success-600);
+  --state-correct-text: var(--success-700);
+  --state-wrong-bg: var(--danger-50);
+  --state-wrong-line: var(--danger-600);
+  --state-wrong-text: var(--danger-700);
+  --state-partial-bg: var(--warn-50);
+  --state-partial-line: var(--warn-600);
+  --state-partial-text: var(--warn-700);
+
+  --focus-ring: 2px solid var(--accent-600);
+  --focus-offset: 2px;
+  --scrim: rgb(16 19 23 / 0.4);
+
+  /* ---------- 字体 ---------- */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Source Han Sans SC', 'Noto Sans SC',
+    system-ui, sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Menlo,
+    Consolas, monospace;
+
+  /* ---------- 字阶（11 档，禁止中间值） ---------- */
+  --text-display: 40px;
+  --text-h1: 28px;
+  --text-h1-sm: 24px;
+  --text-h2: 22px;
+  --text-h3: 18px;
+  --text-stem: 20px;
+  --text-stem-sm: 18px;
+  --text-body: 15px;
+  --text-body-lg: 16px;
+  --text-ui: 14px;
+  --text-sm: 13px;
+  --text-xs: 12px;
+  --text-micro: 11px;
+
+  --leading-tight: 1.2;
+  --leading-heading: 1.36;
+  --leading-stem: 1.6;
+  --leading-body: 1.73;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.015em;
+  --tracking-micro: 0.16em;
+
+  /* ---------- 间距（4 基准） ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* ---------- 控件高度（3 档：同行必须等高） ---------- */
+  --control-h: 44px;
+  --control-h-sm: 32px;
+  --control-h-xs: 26px;
+
+  /* ---------- 圆角 ---------- */
+  --radius-tag: 4px;
+  --radius-sm: 8px;
+  --radius-btn: 10px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-sheet: 20px;
+  --radius-pill: 999px;
+
+  /* ---------- 阴影（三级，静态卡片不用） ---------- */
+  --shadow-1: 0 1px 2px rgb(16 19 23 / 0.06), 0 1px 1px rgb(16 19 23 / 0.04);
+  --shadow-2: 0 4px 16px rgb(16 19 23 / 0.08), 0 1px 2px rgb(16 19 23 / 0.06);
+  --shadow-3: 0 24px 48px -12px rgb(16 19 23 / 0.24);
+
+  /* ---------- 动效：时长（按位移距离取档，对齐 M3 / Fluent 公共阶梯） ---------- */
+  --dur-0: 100ms;   /* short2 · Fast —— 按压、状态层 */
+  --dur-1: 150ms;   /* short4 · Faster —— 颜色、描边、阴影 */
+  --dur-2: 200ms;   /* medium1 · Normal —— 局部显隐 4–8px */
+  --dur-3: 250ms;   /* medium2 · Gentle —— 面板、卡片入场 */
+  --dur-4: 300ms;   /* medium3 · Slow —— 大面板、整页 */
+  --dur-5: 400ms;   /* long2 · Slower —— 抽屉、底部弹层 */
+  --dur-process: 1200ms; /* 只给加载条、骨架这类非交互过程 */
+
+  /* ---------- 动效：曲线（按方向分，每条只有一个用途） ---------- */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);        /* M3 emphasized */
+  --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1); /* M3 emphasized decelerate */
+  --ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15); /* M3 emphasized accelerate */
+  --ease-flyout: cubic-bezier(0.1, 0.9, 0.2, 1);      /* Fluent decelerateMax */
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);   /* 确认类小元素，回弹 ≤6% */
+
+  /* ---------- 动效：位移 ---------- */
+  --move-1: 4px;
+  --move-2: 8px;
+  --move-3: 16px;
+  --move-4: 32px;
+
+  /* ---------- 动效：按压与状态层 ---------- */
+  --press-scale: 0.97;
+  --press-scale-sm: 0.995;
+  --ripple-opacity: 0.16;
+  --ripple-dur: 500ms;
+  --overlay-press: rgb(16 19 23 / 0.06);
+
+  /* ---------- 材质：亚克力 ---------- */
+  --acrylic: rgb(255 255 255 / 0.76);
+  --acrylic-blur: 20px;
+
+  /* ---------- 层级（设计稿 8 档；落地 9 档，多了 --z-drawer: 45，见文末附录） ---------- */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dock: 20;
+  --z-nav: 30;
+  --z-scrim: 35;
+  --z-overlay: 40;
+  --z-toast: 50;
+  --z-progress: 60;
+
+  /* ---------- 布局 ---------- */
+  --sidebar-w: 240px;
+  --topbar-h: 64px;
+  --dock-h: 60px;
+  --content-reading: 720px;
+  --content-standard: 1080px;
+  --content-data: 1360px;
+  --content-form: 400px;
+  --panel-pad: 24px;
+  --panel-pad-sm: 16px;
+
+  color-scheme: light;
+}
+
+/* 高色域屏上的微调：语义不变，只让中性色更干净 */
+@supports (color: oklch(50% 0 0)) {
+  :root {
+    --ink-25: oklch(99% 0.002 250);
+    --ink-50: oklch(97.5% 0.003 250);
+    --ink-150: oklch(93% 0.004 250);
+    --ink-200: oklch(89.5% 0.006 250);
+    --ink-600: oklch(51% 0.012 255);
+    --ink-800: oklch(27% 0.012 255);
+    --ink-900: oklch(19% 0.012 255);
+  }
+}
+
+/* ============================================================
+   深色主题：App 壳内跟随系统；Web 端不提供手动开关
+   ============================================================ */
+[data-theme='dark'] {
+  --ink-0: #151a21;
+  --ink-25: #0e1116;
+  --ink-50: #1c232c;
+  --ink-100: #222a34;
+  --ink-150: #262e38;
+  --ink-200: #2a313a;
+  --ink-300: #3a434e;
+  --ink-400: #6b7684;
+  --ink-500: #828d9c;
+  --ink-600: #98a2b3;
+  --ink-700: #b6c0cd;
+  --ink-800: #dce2ea;
+  --ink-900: #f0f3f7;
+
+  --accent-50: #16233d;
+  --accent-100: #1d3155;
+  --accent-200: #2b4b80;
+  --accent-600: #7aa2ff;
+  --accent-700: #a8c2ff;
+
+  --success-50: #10251e;
+  --success-100: #15342a;
+  --success-600: #4ed6a6;
+  --success-700: #8ceac4;
+
+  --danger-50: #2a1614;
+  --danger-100: #3d1e1a;
+  --danger-600: #ff8f7e;
+  --danger-700: #ffb8ac;
+
+  --warn-50: #26200f;
+  --warn-100: #362c15;
+  --warn-600: #efc24f;
+  --warn-700: #f6d989;
+
+  --text-on-accent: #0e1116;
+  --line-control: #6b7684;
+  --scrim: rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
+}
+
+/* ============================================================
+   基础原语：所有组件共用，不要在各页面重复实现
+   ============================================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 数字：统计、计时、题号、分页、表格数量 */
+.tnum,
+time,
+[data-num] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 焦点：全站唯一写法，禁止 outline: none */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+
+/* 触控热区下限 */
+:where(button, a, [role='button']) {
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   附录：与落地令牌（web/src/styles/tokens.css）的差异
+   2026-11-04 比对 :root、[data-theme='dark']、@media(≤767/≤359) 全部块后得出。
+   结论：语义层完全一致，只有 2 处取值不同 + 1 个新增层级 + 1 组落地新增的移动端令牌。
+   两套不是两套设计，只是文档没跟着改；改令牌请改 web 那份，再回填本文件。
+   ============================================================ */
+
+/*
+   1) 阅读行宽
+      --content-reading   设计稿 720px  →  落地 1000px
+
+   2) 标准内容宽
+      --content-standard  设计稿 1080px →  落地 1120px
+
+   3) 层级多一档
+      设计稿 8 个值：0 / 10 / 20 / 30 / 35 / 40 / 50 / 60。
+      落地 9 个：在 overlay(40) 与 toast(50) 之间插入 --z-drawer: 45（移动端抽屉用）。
+      规范里「只允许这 7 个值」的措辞本身有误——列出来就是 8 个，落地再加 1 个。
+
+   4) 移动端令牌（设计稿未收录，落地新增于 @media (max-width: 767px)）
+      --m-gutter 16px（≤359 时 12px）、--m-appbar-h 52px、--m-tabbar-h 56px、
+      --m-touch 44px、--m-row 64px、--m-sheet-max 88dvh、--m-bar-bg、--m-bar-blur 12px。
+      同块内还覆盖了这些同名令牌的值：--control-h 48、--control-h-sm 40、
+      --text-display 32、--text-h1 24、--text-h2 20、--text-h3 17、--text-stem 17、
+      --panel-pad 16、--panel-pad-sm 12、--topbar-h 52、--dock-h 56、
+      --move-3 12、--move-4 24、--dur-5 320ms。规范出处：docs/mobile-design-spec.html。
+
+   5) 深色主题
+      落地在 [data-theme='dark'] 里额外覆盖 --accent-500/--accent-900/--m-bar-bg
+      与 --shadow-1/2/3（文档只覆盖色阶与 --scrim）。仍遵守「只换值不改名」。
+
+   注：上面两处宽度差异（720→1000、1080→1120）当年没留原因记录。
+   现在能确认的是「页面按落地值渲染」，无法确认是有意调整还是改版顺手改的；
+   要合并成一套，请以落地值为准并同步删掉本条。
+*/
