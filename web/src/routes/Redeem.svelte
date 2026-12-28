@@ -76,7 +76,7 @@
   <div class="page-heading">
     <div>
       <h1>兑换邀请码</h1>
-      <p class="lede">使用管理员提供的邀请码，解锁题库模块。</p>
+      <p class="lede">使用邀请码，解锁题库模块。</p>
     </div>
   </div>
 

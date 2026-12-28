@@ -1,12 +1,14 @@
 import { z } from 'zod';
+import { ROLES } from './roles';
 
 /** 题面富文本（图片 / 公式）的解析规则，前后端共用同一份实现。 */
+export * from './roles';
 export * from './rich';
 export * from './questionFile';
 
 /** API 契约：类型由 zod schema 推导，运行时校验只在冷路径使用。 */
 
-export const Role = z.enum(['admin', 'learner']);
+export const Role = z.enum(ROLES);
 export type Role = z.infer<typeof Role>;
 
 export const SessionUser = z.object({

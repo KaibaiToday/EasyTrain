@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
+  import { isMaintainerOrAbove, roleLabel } from '@easytrain/shared';
   import Icon from './Icon.svelte';
   import { api } from '../lib/api';
   import { QUESTION_ACCESS_CHANGED } from '../lib/questionAccess';
@@ -31,6 +32,7 @@
   ];
 
   const isAdmin = $derived(session.user?.role === 'admin');
+  const canMaintain = $derived(isMaintainerOrAbove(session.user?.role));
   const title = $derived(pageTitle(router.path));
 
   /** 一级页（标签栏能直达）：保留页内大标题，不出顶栏。 */
@@ -216,12 +218,14 @@
       </nav>
     {/if}
 
-    {#if isAdmin}
-      <span class="nav-label second-label">系统管理</span>
-      <nav class="nav-list" aria-label="系统管理">
-        <a href="/admin/users" class:active={router.path === '/admin/users'} onclick={(event) => go(event, '/admin/users')}>
-          <Icon name="users" size={18} />用户管理
-        </a>
+    {#if canMaintain}
+      <span class="nav-label second-label">{isAdmin ? '系统管理' : '题库管理'}</span>
+      <nav class="nav-list" aria-label={isAdmin ? '系统管理' : '题库管理'}>
+        {#if isAdmin}
+          <a href="/admin/users" class:active={router.path === '/admin/users'} onclick={(event) => go(event, '/admin/users')}>
+            <Icon name="users" size={18} />用户管理
+          </a>
+        {/if}
         <a href="/admin/invite-codes" class:active={router.path === '/admin/invite-codes'} aria-current={router.path === '/admin/invite-codes' ? 'page' : undefined} onclick={(event) => go(event, '/admin/invite-codes')}>
           <Icon name="key" size={18} />邀请码管理
         </a>
@@ -251,7 +255,7 @@
     <span class="avatar">{session.user?.username?.[0] ?? '?'}</span>
     <span>
       <strong>{session.user?.username ?? '未登录'}</strong>
-      <small>{session.user ? (session.user.role === 'admin' ? '管理员' : '练习者') : ''} · 退出登录</small>
+      <small>{session.user ? roleLabel(session.user.role) : ''} · 退出登录</small>
     </span>
     <Icon name="logout" size={18} />
   </a>

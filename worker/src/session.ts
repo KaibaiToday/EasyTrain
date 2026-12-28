@@ -60,7 +60,7 @@ export async function readSession(cookieHeader: string | undefined, secret: stri
     };
     if (!session || typeof session.uid !== 'number' || session.exp < Date.now() / 1000) return null;
     const role = session.role === 'supervisor' ? 'learner' : session.role;
-    if (role !== 'admin' && role !== 'learner') return null;
+    if (role !== 'admin' && role !== 'maintainer' && role !== 'learner') return null;
     return { ...session, role };
   } catch {
     return null;

@@ -5,7 +5,7 @@ import type { AppEnv } from '../env';
 import { all, first, run } from '../db';
 import { unpack } from '../domain';
 import { answerToLetters, csvToEntries, parseQuestionFile, type ParsedQuestion, type ParseResult } from '../domain/questionFile';
-import { requireUser } from '../guard';
+import { requireRole, requireUser } from '../guard';
 import { generatePasswordHash } from '../passwords';
 import { SCOPE_ALL } from '../scope';
 import { adminInviteCodes } from './inviteCodes';
@@ -15,15 +15,25 @@ import { MAX_IMPORT_BODY, prepareImportResources, resourcesForQuestion, uploadIm
 export const admin = new Hono<AppEnv>();
 
 admin.use('*', async (c, next) => {
-  const user = requireUser(c);
-  const row = await first<{ role: string }>(c.env, 'SELECT role FROM users WHERE id = ?', user.uid);
-  if (row?.role !== 'admin') throw new HTTPException(403, { message: 'forbidden' });
+  await requireRole(c, ['admin', 'maintainer']);
   await next();
 });
 
 admin.route('/invite-codes', adminInviteCodes);
 
-admin.get('/users', async (c) => {
+admin.get('/modules', async (c) => {
+  const modules = await all<{ module: string }>(c.env, 'SELECT module FROM questions GROUP BY module ORDER BY module');
+  return c.json({ ok: true, modules: modules.map((row) => String(row.module)) });
+});
+
+const adminUsers = new Hono<AppEnv>();
+
+adminUsers.use('*', async (c, next) => {
+  await requireRole(c, ['admin']);
+  await next();
+});
+
+adminUsers.get('/', async (c) => {
   const rows = await all<Record<string, unknown>>(
     c.env,
     'SELECT u.id, u.username, u.role, u.created_at, ' +
@@ -49,7 +59,7 @@ admin.get('/users', async (c) => {
 });
 
 /** 全量替换某个用户的可见模块；传 `*` = 不受限，空数组 = 不可见（新用户默认）。 */
-admin.put('/users/:id/scope', async (c) => {
+adminUsers.put('/:id/scope', async (c) => {
   const id = Number(c.req.param('id'));
   if (!Number.isFinite(id)) return c.json({ ok: false, error: 'bad_id' }, 400);
   const body = (await c.req.json().catch(() => ({}))) as { modules?: unknown };
@@ -72,39 +82,63 @@ admin.put('/users/:id/scope', async (c) => {
   return c.json({ ok: true, modules });
 });
 
-admin.post('/users', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { username?: string; password?: string };
+adminUsers.post('/', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { username?: string; password?: string; role?: string };
   const username = String(body.username ?? '').trim();
   const password = String(body.password ?? '');
+  if (body.role === 'admin') return c.json({ ok: false, error: 'role_forbidden' }, 403);
+  if (body.role !== undefined && body.role !== 'learner' && body.role !== 'maintainer') {
+    return c.json({ ok: false, error: 'invalid_input' }, 400);
+  }
+  const role = body.role ?? 'learner';
   if (!username || password.length < 6) return c.json({ ok: false, error: 'invalid_input' }, 400);
   if (await first(c.env, 'SELECT id FROM users WHERE username = ?', username)) {
     return c.json({ ok: false, error: 'username_taken' }, 409);
   }
   const result = await run(
     c.env,
-    "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'learner')",
+    'INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)',
     username,
     await generatePasswordHash(password),
+    role,
   );
   return c.json({ ok: true, id: Number(result.meta.last_row_id) }, 201);
 });
 
-admin.patch('/users/:id', async (c) => {
+adminUsers.patch('/:id', async (c) => {
   const id = Number(c.req.param('id'));
+  if (!Number.isFinite(id) || id <= 0) return c.json({ ok: false, error: 'bad_id' }, 400);
   const body = (await c.req.json().catch(() => ({}))) as { role?: string; password?: string };
-  if (body.role !== undefined) return c.json({ ok: false, error: 'role_forbidden' }, 403);
-  if (body.password && body.password.length >= 6) {
-    await run(
-      c.env,
-      'UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?',
-      await generatePasswordHash(body.password),
-      id,
-    );
+  let nextRole: 'learner' | 'maintainer' | undefined;
+  if (body.role !== undefined) {
+    if (body.role === 'admin') return c.json({ ok: false, error: 'role_forbidden' }, 403);
+    if (body.role !== 'learner' && body.role !== 'maintainer') {
+      return c.json({ ok: false, error: 'invalid_input' }, 400);
+    }
+    const target = await first<{ role: string }>(c.env, 'SELECT role FROM users WHERE id = ?', id);
+    if (!target) return c.json({ ok: false, error: 'not_found' }, 404);
+    if (target.role === 'admin') return c.json({ ok: false, error: 'role_forbidden' }, 403);
+    nextRole = body.role;
+  }
+  const nextPassword = typeof body.password === 'string' && body.password.length >= 6 ? body.password : undefined;
+  const sets: string[] = [];
+  const params: unknown[] = [];
+  if (nextRole !== undefined) {
+    sets.push('role = ?');
+    params.push(nextRole);
+  }
+  if (nextPassword !== undefined) {
+    sets.push('password_hash = ?');
+    params.push(await generatePasswordHash(nextPassword));
+  }
+  if (sets.length) {
+    sets.push('session_version = session_version + 1');
+    await run(c.env, 'UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?', ...params, id);
   }
   return c.json({ ok: true });
 });
 
-admin.delete('/users/:id', async (c) => {
+adminUsers.delete('/:id', async (c) => {
   const id = Number(c.req.param('id'));
   const me = requireUser(c);
   if (id === me.uid) return c.json({ ok: false, error: 'self_delete' }, 400);
@@ -120,6 +154,8 @@ admin.delete('/users/:id', async (c) => {
   ]);
   return c.json({ ok: true });
 });
+
+admin.route('/users', adminUsers);
 
 admin.get('/feedback', async (c) => {
   const status = c.req.query('status') ?? 'open';

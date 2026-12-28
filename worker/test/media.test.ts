@@ -24,7 +24,7 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function user(role: 'admin' | 'learner', signedRole = role) {
+async function user(role: 'admin' | 'maintainer' | 'learner', signedRole = role) {
   const result = await bindings.DB.prepare('INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)')
     .bind('media-' + crypto.randomUUID(), 'test-hash', role).run();
   const id = Number(result.meta.last_row_id);
@@ -46,12 +46,16 @@ const path = (ext = 'png') => '/api/media/images/' + crypto.randomUUID() + '.' +
 type Uploaded = { ok: boolean; key: string; url: string };
 
 describe('public R2 question images', () => {
-  it('requires a session and the current database admin role', async () => {
+  it('requires a session and the current database admin or maintainer role', async () => {
     expect((await upload(valid())).status).toBe(401);
     const learner = await user('learner');
     expect((await upload(valid(), learner.cookie)).status).toBe(403);
     const stale = await user('learner', 'admin');
     expect((await upload(valid(), stale.cookie)).status).toBe(403);
+    const staleMaintainer = await user('learner', 'maintainer');
+    expect((await upload(valid(), staleMaintainer.cookie)).status).toBe(403);
+    const maintainer = await user('maintainer');
+    expect((await upload(valid(), maintainer.cookie)).status).toBe(200);
     const deleted = await user('admin');
     await bindings.DB.prepare('DELETE FROM users WHERE id = ?').bind(deleted.id).run();
     expect((await upload(valid(), deleted.cookie)).status).toBe(401);

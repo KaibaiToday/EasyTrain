@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { roleLabel } from '@easytrain/shared';
   import Icon from '../components/Icon.svelte';
   import { api } from '../lib/api';
   import { apiMessage, formatTime, modeLabel } from '../lib/format';
@@ -22,7 +23,7 @@
       ? '/admin/users'
       : '/supervision',
   );
-  const roleLabel = $derived(data?.user.role === 'admin' ? '管理员' : '练习者');
+  const currentRoleLabel = $derived(roleLabel(data?.user.role));
 
   async function load(): Promise<void> {
     loading = true;
@@ -46,7 +47,7 @@
     <div>
       <p class="eyebrow">LEARNER OVERVIEW</p>
       <h1>{data ? data.user.username : '学习情况'}</h1>
-      <p class="lede">{data ? roleLabel + ' · 共 ' + data.stats.total + ' 道题可练' : '查看这位练习者的练习进度。'}</p>
+      <p class="lede">{data ? currentRoleLabel + ' · 共 ' + data.stats.total + ' 道题可练' : '查看这位练习者的练习进度。'}</p>
     </div>
     <button class="button desktop-only" onclick={() => navigate(backHref)}>{backHref === '/admin/users' ? '返回用户管理' : '返回监督关系'}</button>
   </div>

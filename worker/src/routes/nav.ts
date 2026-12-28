@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { isMaintainerOrAbove } from '@easytrain/shared';
 import type { AppEnv } from '../env';
 import { all, first } from '../db';
 import { requireUser } from '../guard';
@@ -34,7 +35,7 @@ nav.get('/', async (c) => {
     user.uid,
     user.uid,
   );
-  const feedback = role === 'admin'
+  const feedback = isMaintainerOrAbove(role)
     ? await first<{ n: number }>(c.env, "SELECT COUNT(*) AS n FROM question_feedback WHERE status = 'open'")
     : null;
   const learners =

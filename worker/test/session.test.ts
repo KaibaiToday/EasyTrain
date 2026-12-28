@@ -9,6 +9,11 @@ describe('session cookie', () => {
     const session = await readSession(COOKIE_NAME + '=' + token, SECRET);
     expect(session?.uid).toBe(7);
     expect(session?.role).toBe('learner');
+
+    const mToken = await signSession(newSession({ id: 8, username: 'm', role: 'maintainer' }), SECRET);
+    const mSession = await readSession(COOKIE_NAME + '=' + mToken, SECRET);
+    expect(mSession?.uid).toBe(8);
+    expect(mSession?.role).toBe('maintainer');
   });
 
   it('换密钥或改载荷都会失效', async () => {

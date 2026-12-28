@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api } from '../lib/api';
+  import { isMaintainerOrAbove, roleLabel } from '@easytrain/shared';
+  import { ApiError, api } from '../lib/api';
   import { apiMessage } from '../lib/format';
+  import { session } from '../lib/session.svelte';
   import { navigate } from '../router.svelte';
 
   type User = {
@@ -13,14 +15,15 @@
     scope: string[];
   };
 
-  const ROLES: [string, string][] = [
-    ['admin', '管理员'],
+  const ASSIGNABLE: [string, string][] = [
     ['learner', '练习者'],
+    ['maintainer', '维护者'],
   ];
 
   let items = $state<User[]>([]);
   let username = $state('');
   let password = $state('');
+  let role = $state<'learner' | 'maintainer'>('learner');
   let message = $state('');
   let messageError = $state(false);
   let error = $state('');
@@ -31,19 +34,17 @@
   let scopeUser = $state<User | null>(null);
   let draft = $state<string[]>([]);
   let savingScope = $state(false);
+  const isAdmin = $derived(session.user?.role === 'admin');
   const visible = $derived(roleFilter ? items.filter((user) => user.role === roleFilter) : items);
   const counts = $derived({
     admin: items.filter((user) => user.role === 'admin').length,
+    maintainer: items.filter((user) => user.role === 'maintainer').length,
     learner: items.filter((user) => user.role === 'learner').length,
   });
 
   function notify(text: string, isError = false): void {
     message = text;
     messageError = isError;
-  }
-
-  function roleLabel(value: string): string {
-    return ROLES.find(([key]) => key === value)?.[1] ?? value;
   }
 
   async function load(): Promise<void> {
@@ -75,13 +76,34 @@
     }
     busy = 'create';
     try {
-      await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: username.trim(), password }) });
+      await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: username.trim(), password, role }) });
       username = '';
       password = '';
+      role = 'learner';
       notify('账号已创建，可以把用户名和初始密码交给对方。');
       await load();
     } catch (cause) {
       notify(apiMessage(cause, '创建账号失败，请稍后重试。'), true);
+    } finally {
+      busy = '';
+    }
+  }
+
+  async function setRole(user: User, value: string): Promise<void> {
+    if (value === user.role) return;
+    busy = 'role-' + user.id;
+    try {
+      await api('/api/admin/users/' + user.id, { method: 'PATCH', body: JSON.stringify({ role: value }) });
+      notify(user.username + ' 的角色已改为' + roleLabel(value) + '。');
+      await load();
+    } catch (cause) {
+      notify(
+        cause instanceof ApiError && cause.code === 'role_forbidden'
+          ? '管理员角色由部署方在数据库中维护，无法在这里授予或摘除。'
+          : apiMessage(cause, '修改角色失败，请稍后重试。'),
+        true,
+      );
+      await load();
     } finally {
       busy = '';
     }
@@ -162,12 +184,14 @@
 
   function scopeLabel(user: User): string {
     if (user.role === 'admin') return '全部（管理员）';
+    if (user.role === 'maintainer') return '全部（维护者）';
     if (user.scope.includes(SCOPE_ALL)) return '全部（已授权）';
     return user.scope.length ? user.scope.length + ' 个模块' : '未授权';
   }
 
   onMount(() => {
-    void load();
+    if (isAdmin) void load();
+    else loading = false;
   });
 </script>
 
@@ -176,24 +200,32 @@
     <div>
       <p class="eyebrow">ADMINISTRATION</p>
       <h1>用户管理</h1>
-      <p class="lede">创建练习者账号、管理题库权限和重置密码。</p>
+      <p class="lede">创建账号、分配维护者与练习者角色、管理题库权限和重置密码。</p>
     </div>
     <a class="button desktop-only" href="/" onclick={(event) => { event.preventDefault(); void navigate('/'); }}>返回概览</a>
   </div>
 
+  {#if !isAdmin}
+    <div class="notice error" role="alert">只有管理员可以管理用户。</div>
+  {:else}
   <section class="panel padded">
     <div class="section-heading">
       <h2>新建账号</h2>
       <span class="quiet small">密码至少 6 位</span>
     </div>
     <form class="section-gap" onsubmit={(event) => { event.preventDefault(); void create(); }}>
-      <div class="form-grid">
+      <div class="form-grid three">
         <label>用户名<input bind:value={username} autocomplete="off" placeholder="例如 学员小明" /></label>
         <label>初始密码<input bind:value={password} type="password" autocomplete="new-password" placeholder="至少 6 位" /></label>
+        <label>角色
+          <select bind:value={role}>
+            {#each ASSIGNABLE as [key, label] (key)}<option value={key}>{label}</option>{/each}
+          </select>
+        </label>
       </div>
       <div class="form-bottom">
         <button class="button primary" type="submit" disabled={busy === 'create'}>{busy === 'create' ? '创建中…' : '创建账号'}</button>
-        <span class="muted small">新账号默认看不到任何题目，创建后请在下方「题库」列授权。如需管理员，请由部署方直接修改数据库。</span>
+        <span class="muted small">练习者新账号默认看不到任何题目，创建后请在下方「题库」列授权；维护者可管理题库、反馈与邀请码。如需管理员，请由部署方直接修改数据库。</span>
       </div>
     </form>
   </section>
@@ -246,6 +278,7 @@
         <nav class="tabs" aria-label="角色筛选">
           <button type="button" class="tab" class:active={roleFilter === ''} onclick={() => (roleFilter = '')}>全部<span>{items.length}</span></button>
           <button class="tab" class:active={roleFilter === 'admin'} onclick={() => (roleFilter = 'admin')}>管理员<span>{counts.admin}</span></button>
+          <button type="button" class="tab" class:active={roleFilter === 'maintainer'} onclick={() => (roleFilter = 'maintainer')}>维护者<span>{counts.maintainer}</span></button>
           <button class="tab" class:active={roleFilter === 'learner'} onclick={() => (roleFilter = 'learner')}>练习者<span>{counts.learner}</span></button>
         </nav>
         <span class="quiet small">共 {visible.length} 个账号</span>
@@ -268,10 +301,27 @@
                     {user.username}
                     <small class="muted"> #{user.id}</small>
                   </td>
-                  <td data-label="角色"><span class="pill">{roleLabel(user.role)}</span></td>
+                  <td data-label="角色">
+                    {#if user.role === 'admin'}
+                      <span class="pill">管理员</span>
+                    {:else}
+                      <select
+                        value={user.role}
+                        aria-label={'修改 ' + user.username + ' 的角色'}
+                        disabled={busy === 'role-' + user.id}
+                        onchange={(event) => void setRole(user, event.currentTarget.value)}
+                      >
+                        {#each ASSIGNABLE as [key, label] (key)}<option value={key}>{label}</option>{/each}
+                      </select>
+                    {/if}
+                  </td>
                   <td class="quiet" data-label="作答">{user.attempts} 次</td>
                   <td data-label="题库">
-                    <button class="text-btn" type="button" onclick={() => openScope(user)}>{scopeLabel(user)}</button>
+                    {#if isMaintainerOrAbove(user.role)}
+                      <span class="quiet small">{scopeLabel(user)}</span>
+                    {:else}
+                      <button class="text-btn" type="button" onclick={() => openScope(user)}>{scopeLabel(user)}</button>
+                    {/if}
                   </td>
                   <td class="stack-actions" data-label="操作">
                     <div class="row-actions">
@@ -286,5 +336,6 @@
         </div>
       {/if}
     </section>
+  {/if}
   {/if}
 </section>

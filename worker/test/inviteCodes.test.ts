@@ -144,3 +144,55 @@ it('rate limits valid-shaped attempts by both account and IP', async () => {
   expect(Number(response.headers.get('Retry-After'))).toBeGreaterThan(0);
   expect(await response.json()).toMatchObject({ error: 'rate_limited' });
 });
+
+it('shares invite codes across maintainer and admin, and supports deletion without revoking unlocked scopes', async () => {
+  const admin = await user('shared-admin', 'admin');
+  const m1 = await user('shared-m1', 'maintainer');
+  const m2 = await user('shared-m2', 'maintainer');
+  const learner = await user('shared-learner');
+  await question('invite-shared-a');
+  await question('invite-shared-b');
+
+  // maintainer1 creates a code; maintainer2 & admin can list, inspect redemptions, disable, and delete it
+  const m1Created = await create(m1, 'Share001', ['invite-shared-a'], 2);
+  expect(m1Created.status).toBe(201);
+  const { item: m1Item } = await m1Created.json<{ item: { id: number } }>();
+
+  // maintainer redeeming an active code gets already_has_access without consuming a seat
+  expect(await (await redeem(m2, 'Share001')).json()).toMatchObject({ ok: true, status: 'already_has_access' });
+
+  // learner redeems it
+  expect(await (await redeem(learner, 'Share001')).json()).toMatchObject({
+    ok: true, status: 'redeemed', redemption: { grantedModules: ['invite-shared-a'] },
+  });
+
+  // maintainer2 sees maintainer1's code & redemptions
+  const m2List = await (await request(adminPath + '?limit=50', m2)).json<{ items: { id: number; redemptionCount: number }[] }>();
+  expect(m2List.items.find((entry) => entry.id === m1Item.id)).toMatchObject({ id: m1Item.id, redemptionCount: 1 });
+  expect(await (await request(adminPath + '/' + m1Item.id + '/redemptions', m2)).json()).toMatchObject({
+    items: [{ userId: learner.id, username: 'shared-learner' }],
+  });
+
+  // admin sees & disables maintainer1's code
+  const adminList = await (await request(adminPath + '?limit=50', admin)).json<{ items: { id: number }[] }>();
+  expect(adminList.items.some((entry) => entry.id === m1Item.id)).toBe(true);
+  expect((await request(adminPath + '/' + m1Item.id + '/disable', admin, {})).status).toBe(200);
+
+  // learner cannot delete invite codes
+  expect((await request(adminPath + '/' + m1Item.id, learner, undefined, 'DELETE')).status).toBe(403);
+
+  // maintainer2 deletes maintainer1's code; modules & redemptions are removed, but learner keeps user_scopes
+  expect((await request(adminPath + '/' + m1Item.id, m2, undefined, 'DELETE')).status).toBe(200);
+  expect((await request(adminPath + '/' + m1Item.id, m2, undefined, 'DELETE')).status).toBe(404);
+  expect((await redeem(learner, 'Share001')).status).toBe(404);
+  const scopeRow = await db.prepare('SELECT module FROM user_scopes WHERE user_id = ? AND module = ?')
+    .bind(learner.id, 'invite-shared-a').first<{ module: string }>();
+  expect(scopeRow?.module).toBe('invite-shared-a');
+
+  // admin creates a code; maintainer1 can see, disable, and delete it
+  const adminCreated = await create(admin, 'Share002', ['invite-shared-b']);
+  expect(adminCreated.status).toBe(201);
+  const { item: adminItem } = await adminCreated.json<{ item: { id: number } }>();
+  expect((await request(adminPath + '/' + adminItem.id + '/disable', m1, {})).status).toBe(200);
+  expect((await request(adminPath + '/' + adminItem.id, m1, undefined, 'DELETE')).status).toBe(200);
+});

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { isMaintainerOrAbove } from '@easytrain/shared';
   import Icon from '../components/Icon.svelte';
   import RedemptionHistory from '../components/RedemptionHistory.svelte';
   import { ApiError, api } from '../lib/api';
@@ -29,14 +30,15 @@
   let createError = $state('');
   let createdCode = $state('');
   let copyMessage = $state('');
-  let confirmDisable = $state<number | null>(null);
-  let disabling = $state<number | null>(null);
-  let disableError = $state('');
-  let disabledLabel = $state('');
+  let confirmAction = $state<{ id: number; kind: 'disable' | 'delete' } | null>(null);
+  let actionBusy = $state<number | null>(null);
+  let actionError = $state('');
+  let actionSuccess = $state('');
   let historyItem = $state<InviteCode | null>(null);
   let historyHeading = $state<HTMLHeadingElement>();
   let historyTrigger: HTMLButtonElement | null = null;
 
+  const canManageInvites = $derived(isMaintainerOrAbove(session.user?.role));
   const listPath = $derived(status ? endpoint + '?status=' + status : endpoint);
 
   function reloadCodes(): void {
@@ -47,7 +49,7 @@
   function filter(next: InviteStatus | ''): void {
     if (next === status) return;
     status = next;
-    confirmDisable = null;
+    confirmAction = null;
     reloadCodes();
   }
 
@@ -55,7 +57,7 @@
     modulesLoading = true;
     modulesError = '';
     try {
-      const data = await api<{ ok: true; modules: string[] }>('/api/admin/users', { cache: 'no-store' });
+      const data = await api<{ ok: true; modules: string[] }>('/api/admin/modules', { cache: 'no-store' });
       modules = data.modules.filter((module) => module !== '*');
       selectedModules = selectedModules.filter((module) => modules.includes(module));
     } catch (cause) {
@@ -137,20 +139,38 @@
   }
 
   async function disable(item: InviteCode): Promise<void> {
-    if (disabling !== null || confirmDisable !== item.id) return;
-    disabling = item.id;
-    disableError = '';
-    disabledLabel = '';
+    if (actionBusy !== null || confirmAction?.id !== item.id || confirmAction.kind !== 'disable') return;
+    actionBusy = item.id;
+    actionError = '';
+    actionSuccess = '';
     try {
       const result = await api<{ ok: true; item: InviteCode }>(endpoint + '/' + item.id + '/disable', { method: 'POST' });
       if (historyItem?.id === item.id) historyItem = result.item;
-      disabledLabel = result.item.label;
-      confirmDisable = null;
+      actionSuccess = '已停用「' + result.item.label + '」。';
+      confirmAction = null;
       reloadCodes();
     } catch (cause) {
-      disableError = inviteError(cause, '停用邀请码失败，请稍后重试。');
+      actionError = inviteError(cause, '停用邀请码失败，请稍后重试。');
     } finally {
-      disabling = null;
+      actionBusy = null;
+    }
+  }
+
+  async function deleteCode(item: InviteCode): Promise<void> {
+    if (actionBusy !== null || confirmAction?.id !== item.id || confirmAction.kind !== 'delete') return;
+    actionBusy = item.id;
+    actionError = '';
+    actionSuccess = '';
+    try {
+      await api<{ ok: true }>(endpoint + '/' + item.id, { method: 'DELETE' });
+      if (historyItem?.id === item.id) closeHistory();
+      actionSuccess = '已删除「' + item.label + '」。';
+      confirmAction = null;
+      reloadCodes();
+    } catch (cause) {
+      actionError = inviteError(cause, '删除邀请码失败，请稍后重试。');
+    } finally {
+      actionBusy = null;
     }
   }
 
@@ -175,7 +195,7 @@
   }
 
   onMount(() => {
-    if (session.user?.role === 'admin') {
+    if (canManageInvites) {
       void loadModules();
       reloadCodes();
     }
@@ -194,8 +214,8 @@
     </div>
   </div>
 
-  {#if session.user?.role !== 'admin'}
-    <div class="notice error" role="alert">只有管理员可以管理邀请码。</div>
+  {#if !canManageInvites}
+    <div class="notice error" role="alert">只有维护者或管理员可以管理邀请码。</div>
   {:else}
     <section class="panel padded scope-editor code-panel">
       <div class="section-heading"><h2>创建邀请码</h2></div>
@@ -293,10 +313,10 @@
           </select>
         </label>
       </div>
-      {#if disableError}
-        <div class="notice error notice-inset section-gap" role="alert">{disableError}</div>
-      {:else if disabledLabel}
-        <div class="notice success notice-inset section-gap" role="status">已停用「{disabledLabel}」。</div>
+      {#if actionError}
+        <div class="notice error notice-inset section-gap" role="alert">{actionError}</div>
+      {:else if actionSuccess}
+        <div class="notice success notice-inset section-gap" role="status">{actionSuccess}</div>
       {/if}
       {#if codes.list.items.length}
         <div class="table-wrap is-stacked">
@@ -325,15 +345,25 @@
                     <div class="row-actions">
                       <button class="button small" type="button" aria-label={'查看「' + item.label + '」的兑换记录'}
                         onclick={(event) => void openHistory(item, event.currentTarget)}>记录</button>
-                      {#if confirmDisable === item.id}
+                      {#if confirmAction?.id === item.id && confirmAction.kind === 'disable'}
                         <span class="muted small">停用后将无法再兑换。</span>
-                        <button class="button small" type="button" disabled={disabling !== null} onclick={() => (confirmDisable = null)}>取消</button>
-                        <button class="button small danger" type="button" disabled={disabling !== null} onclick={() => void disable(item)}>
-                          {disabling === item.id ? '停用中…' : '确认停用'}
+                        <button class="button small" type="button" disabled={actionBusy !== null} onclick={() => (confirmAction = null)}>取消</button>
+                        <button class="button small danger" type="button" disabled={actionBusy !== null} onclick={() => void disable(item)}>
+                          {actionBusy === item.id ? '停用中…' : '确认停用'}
                         </button>
-                      {:else if item.status !== 'disabled'}
-                        <button class="button small danger" type="button" disabled={disabling !== null}
-                          aria-label={'停用「' + item.label + '」的邀请码'} onclick={() => (confirmDisable = item.id)}>停用</button>
+                      {:else if confirmAction?.id === item.id && confirmAction.kind === 'delete'}
+                        <span class="muted small">删除后无法恢复，兑换记录将一并清除。</span>
+                        <button class="button small" type="button" disabled={actionBusy !== null} onclick={() => (confirmAction = null)}>取消</button>
+                        <button class="button small danger" type="button" disabled={actionBusy !== null} onclick={() => void deleteCode(item)}>
+                          {actionBusy === item.id ? '删除中…' : '确认删除'}
+                        </button>
+                      {:else}
+                        {#if item.status !== 'disabled'}
+                          <button class="button small danger" type="button" disabled={actionBusy !== null}
+                            aria-label={'停用「' + item.label + '」的邀请码'} onclick={() => (confirmAction = { id: item.id, kind: 'disable' })}>停用</button>
+                        {/if}
+                        <button class="button small danger" type="button" disabled={actionBusy !== null}
+                          aria-label={'删除「' + item.label + '」的邀请码'} onclick={() => (confirmAction = { id: item.id, kind: 'delete' })}>删除</button>
                       {/if}
                     </div>
                   </td>

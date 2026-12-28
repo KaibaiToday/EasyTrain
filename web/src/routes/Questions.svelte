@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { plainRich, type ModesResponse, type QuestionsResponse } from '@easytrain/shared';
+  import { isMaintainerOrAbove, plainRich, type ModesResponse, type QuestionsResponse } from '@easytrain/shared';
   import Pagination from '../components/Pagination.svelte';
   import Icon from '../components/Icon.svelte';
   import { api, API_BASE, apiUrl } from '../lib/api';
@@ -34,7 +34,7 @@
   let selected = $state<number[]>([]);
   let busy = $state('');
 
-  const isAdmin = $derived(session.user?.role === 'admin');
+  const canManageQuestions = $derived(isMaintainerOrAbove(session.user?.role));
   const filtered = $derived(Boolean(search || type || module || difficulty));
   const activeFilters = $derived([type, module, difficulty].filter(Boolean).length);
   const pageIds = $derived((data?.items ?? []).map((item) => item.id));
@@ -167,7 +167,7 @@
       <p class="lede">{scopeLede}</p>
     </div>
     {#if scope === 'all'}
-      {#if isAdmin}
+      {#if canManageQuestions}
         <a class="button primary" href="/admin/new" onclick={(event) => { event.preventDefault(); void navigate('/admin/new'); }}>添加题目</a>
       {/if}
     {:else}
@@ -209,7 +209,7 @@
         <a class="tab" class:active={scope === 'favorites'} aria-current={scope === 'favorites' ? 'page' : undefined} href="/favorites" onclick={(event) => { event.preventDefault(); void navigate('/favorites'); }}>我的收藏</a>
         <a class="tab" class:active={scope === 'wrong'} aria-current={scope === 'wrong' ? 'page' : undefined} href="/wrong" onclick={(event) => { event.preventDefault(); void navigate('/wrong'); }}>错题集</a>
       </nav>
-      {#if isAdmin}
+      {#if canManageQuestions}
         <div class="actions csv-actions">
           <a class="button compact" href="/admin/import" onclick={(event) => { event.preventDefault(); void navigate('/admin/import'); }}>导入</a>
           <button class="button compact" onclick={exportAll}>导出</button>
@@ -219,7 +219,7 @@
 
     {#if message}<div class="notice success notice-inset" role="status">{message}</div>{/if}
 
-    {#if isAdmin && selected.length}
+    {#if canManageQuestions && selected.length}
       <div class="bulk-bar" role="status">
         <span>已选 <strong>{selected.length}</strong> 题</span>
         <div class="actions">
@@ -276,7 +276,7 @@
         <table class="question-table stack-table">
           <thead>
             <tr>
-              {#if isAdmin}
+              {#if canManageQuestions}
                 <th class="select-col">
                   <input type="checkbox" checked={allSelected} aria-label="全选本页题目" onchange={toggleAll} />
                 </th>
@@ -287,7 +287,7 @@
           <tbody>
             {#each data.items as item (item.id)}
               <tr>
-                {#if isAdmin}
+                {#if canManageQuestions}
                   <td class="select-col" data-label="选择">
                     <label class="select-hit">
                       <input
@@ -308,7 +308,7 @@
                 <td class="quiet" data-label="难度">{item.difficulty}</td>
                 <td class="stack-actions right" data-label="操作">
                   <div class="actions row-actions">
-                    {#if isAdmin}
+                    {#if canManageQuestions}
                       <button class="text-btn" onclick={() => navigate('/admin/edit/' + item.id)}>编辑</button>
                       <button class="text-btn danger" disabled={busy === 'delete'} onclick={() => void deleteIds([item.id])}>删除</button>
                     {/if}

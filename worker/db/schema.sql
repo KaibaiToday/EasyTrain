@@ -126,7 +126,7 @@ CREATE INDEX IF NOT EXISTS idx_supervisor_links_learner ON supervisor_links(lear
 --   无行 = 看不到任何题目（新用户默认态，空结果而不是不受限）；
 --   ⚠️ 例外：user_scopes 查询抛错时 scope.ts 兜底放行（CODE_REVIEW #2 的已知取舍）；
 --   有行 = 只能看这些 module；行里出现 '*' = 全部模块（含以后新增）；
---   role = 'admin' 永远不受限（管理员判定见 worker/src/scope.ts，不靠本表）。
+--   role = 'admin' 或 'maintainer' 永远不受限（判定见 worker/src/scope.ts，不靠本表）。
 -- 注意：2026-10-29 之前这里是「无行 = 不受限」，语义已反转，改动见 PLAN.md 变更记录。
 CREATE TABLE IF NOT EXISTS user_scopes (
   user_id INTEGER NOT NULL,

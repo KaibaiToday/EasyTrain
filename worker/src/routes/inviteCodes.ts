@@ -160,7 +160,7 @@ inviteCodes.post('/redeem', async (c) => {
           WHERE m.invite_code_id = ic.id AND NOT EXISTS (
             SELECT 1 FROM user_scopes s WHERE s.user_id = u.id AND s.module IN (m.module, ?)
           )) AS missing
-        FROM invite_codes ic JOIN users u ON u.id = ? AND u.role != 'admin'
+        FROM invite_codes ic JOIN users u ON u.id = ? AND u.role NOT IN ('admin', 'maintainer')
         WHERE ic.code_hash = ? AND ic.disabled_at IS NULL AND (ic.expires_at IS NULL OR ic.expires_at > ?)
           AND (ic.max_redemptions IS NULL OR ic.redemption_count < ic.max_redemptions)
       ) WHERE missing != '[]'
@@ -275,4 +275,17 @@ adminInviteCodes.post('/:id/disable', async (c) => {
   const row = result!.results[0];
   if (!row) return c.json({ ok: false, error: 'not_found' }, 404);
   return c.json({ ok: true, item: inviteItem(row) });
+});
+
+adminInviteCodes.delete('/:id', async (c) => {
+  const id = positiveId.safeParse(c.req.param('id'));
+  if (!id.success) return c.json({ ok: false, error: 'invalid_input' }, 400);
+  const db = c.env.DB;
+  const [, , removed] = await db.batch([
+    db.prepare('DELETE FROM invite_code_modules WHERE invite_code_id = ?').bind(id.data),
+    db.prepare('DELETE FROM invite_code_redemptions WHERE invite_code_id = ?').bind(id.data),
+    db.prepare('DELETE FROM invite_codes WHERE id = ?').bind(id.data),
+  ]);
+  if (!removed?.meta.changes) return c.json({ ok: false, error: 'not_found' }, 404);
+  return c.json({ ok: true });
 });

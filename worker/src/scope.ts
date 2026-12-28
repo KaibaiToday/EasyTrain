@@ -1,12 +1,13 @@
 /**
- * 题库范围：非管理员可被授权到若干 module（user_scopes 表）。
+ * 题库范围：练习者（learner）可被授权到若干 module（user_scopes 表）。
  * 约定（默认最小可见）：
  *   - 没有任何行 = 什么都看不到（新用户默认不可见题库，由管理员逐个授权）；
  *   - 有行 = 只能看这些模块；
  *   - 行里出现 `*` = 不受限（含未来新增模块）；
- *   - admin 不受限 —— 以数据库里的角色为准，不信任 Cookie 中的历史角色
+ *   - admin / maintainer 不受限 —— 以数据库里的角色为准，不信任 Cookie 中的历史角色
  * 表可能还没建（迁移未执行），此时按「不受限」兜底，避免整站 500。
  */
+import { isMaintainerOrAbove } from '@easytrain/shared';
 import type { Env } from './env';
 import { all } from './db';
 
@@ -19,9 +20,9 @@ export async function moduleScope(env: Env, userId: number): Promise<ModuleScope
   // 跨 Worker 实例读取最新授权，兑换后可立即进入练习。
   try {
     const rows = await all<{ role: string; module: string | null }>(env,
-      'SELECT u.role, s.module FROM users u LEFT JOIN user_scopes s ON s.user_id = u.id AND u.role != ? WHERE u.id = ?',
-      'admin', userId);
-    if (rows[0]?.role === 'admin' || rows.some((row) => row.module === SCOPE_ALL)) return null;
+      "SELECT u.role, s.module FROM users u LEFT JOIN user_scopes s ON s.user_id = u.id AND u.role NOT IN ('admin', 'maintainer') WHERE u.id = ?",
+      userId);
+    if (isMaintainerOrAbove(rows[0]?.role) || rows.some((row) => row.module === SCOPE_ALL)) return null;
     return rows.flatMap((row) => row.module === null ? [] : [row.module]);
   } catch {
     return null;

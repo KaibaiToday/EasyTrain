@@ -1,8 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { AppEnv } from '../env';
-import { first } from '../db';
-import { requireUser } from '../guard';
+import { requireRole } from '../guard';
 import { TYPES, decodeImage, readBoundedJson } from '../domain/images';
 
 export const media = new Hono<AppEnv>();
@@ -14,9 +13,7 @@ const FILENAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\
 
 media.post('/admin/media', async (c) => {
   // Check the current database role, not the role cached in a signed session.
-  const user = requireUser(c);
-  const row = await first<{ role: string }>(c.env, 'SELECT role FROM users WHERE id = ?', user.uid);
-  if (row?.role !== 'admin') throw new HTTPException(403, { message: 'forbidden' });
+  await requireRole(c, ['admin', 'maintainer']);
   const bucket = c.env.MEDIA_BUCKET;
   if (!bucket) return c.json({ ok: false, error: 'media_unavailable' }, 503);
 

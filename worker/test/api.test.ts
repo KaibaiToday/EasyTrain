@@ -25,6 +25,14 @@ function put(path: string, body: unknown, cookie?: string): Promise<Response> {
   });
 }
 
+function patch(path: string, body: unknown, cookie?: string): Promise<Response> {
+  return SELF.fetch(BASE + path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
 function del(path: string, cookie?: string): Promise<Response> {
   return SELF.fetch(BASE + path, { method: 'DELETE', headers: cookie ? { Cookie: cookie } : {} });
 }
@@ -32,7 +40,7 @@ function del(path: string, cookie?: string): Promise<Response> {
 /** 直接造一个用户并签好会话 Cookie（避免依赖注册顺序决定角色）。 */
 async function makeUser(
   username: string,
-  role: 'admin' | 'learner',
+  role: 'admin' | 'maintainer' | 'learner',
 ): Promise<{ id: number; cookie: string }> {
   const inserted = await DB.prepare('INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)')
     .bind(username, 'test-hash', role)
@@ -506,5 +514,123 @@ describe('题库搜索', () => {
     expect((await search('氦气')).items.map((item) => item.id)).toEqual([choiceId]);
     expect((await search('氧气')).total).toBe(0);
     expect((await search('马克思主义')).items.map((item) => item.id)).toEqual([blankId]);
+  });
+});
+
+describe('maintainer 角色权限', () => {
+  it('admin 可创建 maintainer 并调整 learner/maintainer 角色，且撤销旧会话，禁止授予或修改 admin', async () => {
+    const tag = stamp();
+    const admin = await makeUser('m-admin-' + tag, 'admin');
+    const learner = await makeUser('m-learner-' + tag, 'learner');
+
+    const created = await post('/api/admin/users', {
+      username: 'new-m-' + tag,
+      password: 'password123',
+      role: 'maintainer',
+    }, admin.cookie);
+    expect(created.status).toBe(201);
+    const { id: newId } = await created.json<{ id: number }>();
+    const createdRow = await DB.prepare('SELECT role FROM users WHERE id = ?').bind(newId).first<{ role: string }>();
+    expect(createdRow?.role).toBe('maintainer');
+
+    // 禁止通过接口创建或提升为 admin
+    expect((await post('/api/admin/users', {
+      username: 'bad-admin-' + tag,
+      password: 'password123',
+      role: 'admin',
+    }, admin.cookie)).status).toBe(403);
+    expect((await patch('/api/admin/users/' + learner.id, { role: 'admin' }, admin.cookie)).status).toBe(403);
+    expect((await patch('/api/admin/users/' + admin.id, { role: 'maintainer' }, admin.cookie)).status).toBe(403);
+
+    // 切换 learner -> maintainer，并撤销 learner 的旧会话（写操作返回 401 session_revoked）
+    const promoted = await patch('/api/admin/users/' + learner.id, { role: 'maintainer' }, admin.cookie);
+    expect(promoted.status).toBe(200);
+    const afterPromote = await DB.prepare('SELECT role, session_version FROM users WHERE id = ?')
+      .bind(learner.id).first<{ role: string; session_version: number }>();
+    expect(afterPromote?.role).toBe('maintainer');
+    expect(afterPromote?.session_version).toBe(1);
+    expect((await post('/api/admin/questions', { stem: 'revoked-' + tag, options: [{ description: 'A' }, { description: 'B' }], answer: ['1'] }, learner.cookie)).status).toBe(401);
+
+    // 再切回 learner
+    expect((await patch('/api/admin/users/' + learner.id, { role: 'learner' }, admin.cookie)).status).toBe(200);
+    const demoted = await DB.prepare('SELECT role FROM users WHERE id = ?').bind(learner.id).first<{ role: string }>();
+    expect(demoted?.role).toBe('learner');
+  });
+
+  it('maintainer 无权管理用户或查看未监督学习者', async () => {
+    const tag = stamp();
+    const maintainer = await makeUser('m-only-' + tag, 'maintainer');
+    const learner = await makeUser('m-target-' + tag, 'learner');
+
+    expect((await get('/api/admin/users', maintainer.cookie)).status).toBe(403);
+    expect((await post('/api/admin/users', { username: 'x-' + tag, password: 'password123' }, maintainer.cookie)).status).toBe(403);
+    expect((await patch('/api/admin/users/' + learner.id, { password: 'password456' }, maintainer.cookie)).status).toBe(403);
+    expect((await put('/api/admin/users/' + learner.id + '/scope', { modules: ['*'] }, maintainer.cookie)).status).toBe(403);
+    expect((await del('/api/admin/users/' + learner.id, maintainer.cookie)).status).toBe(403);
+    expect((await get('/api/learners/' + learner.id, maintainer.cookie)).status).toBe(403);
+  });
+
+  it('maintainer 不受模块范围限制，可管理题库、导入导出与模块列表', async () => {
+    const tag = stamp();
+    const mod = '维护模块-' + tag;
+    const qid = await seedModuleQuestion('维护题-' + tag, mod);
+    const maintainer = await makeUser('m-bank-' + tag, 'maintainer');
+    const learner = await makeUser('m-bank-l-' + tag, 'learner');
+
+    expect((await get('/api/admin/modules', learner.cookie)).status).toBe(403);
+    const mods = await get('/api/admin/modules', maintainer.cookie);
+    expect(mods.status).toBe(200);
+    expect(await mods.json<{ modules: string[] }>()).toMatchObject({ modules: expect.arrayContaining([mod]) });
+
+    // 即使 user_scopes 为空，maintainer 也能看到全部题库
+    const list = await (await get('/api/questions?module=' + encodeURIComponent(mod), maintainer.cookie)).json<{ total: number }>();
+    expect(list.total).toBe(1);
+    const modes = await (await get('/api/modes', maintainer.cookie)).json<{ total: number }>();
+    expect(modes.total).toBeGreaterThanOrEqual(1);
+    const dash = await (await get('/api/dashboard', maintainer.cookie)).json<{ stats: { total: number } }>();
+    expect(dash.stats.total).toBeGreaterThanOrEqual(1);
+
+    // 增改查删 + 导入导出
+    const created = await post('/api/admin/questions', {
+      stem: '新增维护题-' + tag,
+      qtype: '单选题',
+      module: mod,
+      options: [{ description: '甲', explanation: '' }, { description: '乙', explanation: '' }],
+      answer: ['1'],
+    }, maintainer.cookie);
+    expect(created.status).toBe(201);
+    const { id: createdId } = await created.json<{ id: number }>();
+    expect((await get('/api/admin/questions/' + createdId, maintainer.cookie)).status).toBe(200);
+    expect((await get('/api/admin/template', maintainer.cookie)).status).toBe(200);
+    expect((await get('/api/admin/export', maintainer.cookie)).status).toBe(200);
+    expect((await post('/api/admin/import', { dryRun: true, file: [{ 题干: '预览-' + tag, 题型: '判断题', 答案: '正确' }] }, maintainer.cookie)).status).toBe(200);
+    expect((await del('/api/admin/questions/' + createdId, maintainer.cookie)).status).toBe(200);
+    expect((await post('/api/admin/questions/bulk-delete', { ids: [qid] }, maintainer.cookie)).status).toBe(200);
+  });
+
+  it('maintainer 与 admin 共享题目反馈列表与处理状态', async () => {
+    const tag = stamp();
+    const mod = '反馈模块-' + tag;
+    const qid = await seedModuleQuestion('反馈题-' + tag, mod);
+    const admin = await makeUser('fb-admin-' + tag, 'admin');
+    const maintainer = await makeUser('fb-m-' + tag, 'maintainer');
+    const learner = await makeUser('fb-l-' + tag, 'learner');
+
+    expect((await post('/api/questions/' + qid + '/feedback', { reason: '答案有误', note: '请核对-' + tag }, learner.cookie)).status).toBe(201);
+    expect((await get('/api/admin/feedback?status=open', learner.cookie)).status).toBe(403);
+
+    const mNav = await (await get('/api/nav', maintainer.cookie)).json<{ feedback_open: number }>();
+    const aNav = await (await get('/api/nav', admin.cookie)).json<{ feedback_open: number }>();
+    expect(mNav.feedback_open).toBeGreaterThanOrEqual(1);
+    expect(aNav.feedback_open).toBe(mNav.feedback_open);
+
+    const mList = await (await get('/api/admin/feedback?status=all', maintainer.cookie)).json<{ items: { id: number; question_id: number; status: string }[] }>();
+    const item = mList.items.find((entry) => entry.question_id === qid);
+    expect(item?.status).toBe('open');
+
+    // maintainer 标记已处理，admin 立刻看到状态变为 done
+    expect((await post('/api/admin/feedback/' + item!.id + '/resolve', {}, maintainer.cookie)).status).toBe(200);
+    const aList = await (await get('/api/admin/feedback?status=all', admin.cookie)).json<{ items: { id: number; status: string }[] }>();
+    expect(aList.items.find((entry) => entry.id === item!.id)?.status).toBe('done');
   });
 });
